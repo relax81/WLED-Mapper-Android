@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "WLED 2D Mapper"
+rootProject.name = "WLED Mapper"
 include(":app")

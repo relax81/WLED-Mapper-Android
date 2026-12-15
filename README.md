@@ -1,4 +1,4 @@
-# WLED 2D Mapper (Android)
+# WLED Mapper (Android)
 
 Measures the physical positions of the LEDs on a WLED strip with your phone's camera, converts them
 into a 2D grid and uploads the resulting `ledmap.json` directly to the WLED controller.
@@ -14,6 +14,11 @@ Kotlin · Jetpack Compose · Material 3 · CameraX · OkHttp · kotlinx.serializ
 The app's user interface is currently in German only; the labels below are quoted as they appear in the app.
 The app talks to the controller over plain HTTP on the local network. Camera frames are analyzed on the
 device and never stored.
+
+## Download
+
+Prebuilt APKs are available on the [releases page](https://github.com/relax81/WLED-Mapper-Android/releases).
+To install one, open it on your phone and allow installation from unknown sources.
 
 ## Building
 
