@@ -7,7 +7,9 @@ import androidx.compose.foundation.gestures.calculateCentroid
 import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -41,6 +43,7 @@ import com.wledmapper.app.domain.regions.PathPoint
 import com.wledmapper.app.domain.regions.RegionMapper
 import com.wledmapper.app.domain.regions.RegionProject
 import com.wledmapper.app.ui.RegionTool
+import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
 /** Zoom and position of the photo. [offset] is the shift in pixels after scaling around the origin. */
@@ -82,6 +85,16 @@ fun RegionCanvas(
     val currentBrush by rememberUpdatedState(brushDp)
     val trace = remember { mutableStateListOf<Offset>() }
     var brushPosition by remember { mutableStateOf<Offset?>(null) }
+
+    // While painting, the finger hides the brush. So show its size on the photo when it is changed.
+    var shownBrush by remember { mutableFloatStateOf(brushDp) }
+    val previewBrush = brushDp != shownBrush
+    LaunchedEffect(brushDp) {
+        if (brushDp != shownBrush) {
+            delay(BRUSH_PREVIEW_MS)
+            shownBrush = brushDp
+        }
+    }
 
     Canvas(
         modifier = modifier
@@ -190,7 +203,7 @@ fun RegionCanvas(
             if (tool == RegionTool.LASSO) drawPath(path, Color.White.copy(alpha = 0.15f))
             drawPath(path, Color.White, style = Stroke(2.dp.toPx()))
         }
-        brushPosition?.let {
+        (brushPosition ?: center.takeIf { previewBrush })?.let {
             drawCircle(Color.White.copy(alpha = 0.2f), brushDp.dp.toPx(), it)
             drawCircle(Color.White, brushDp.dp.toPx(), it, style = Stroke(1.5.dp.toPx()))
         }
@@ -367,6 +380,7 @@ internal fun displayColor(rgb: Int): Color = Color(0xFF000000.toInt() or rgb)
 
 private const val TAP_RADIUS_DP = 18f
 private const val MAGNIFIER_RADIUS_DP = 36f
+private const val BRUSH_PREVIEW_MS = 1500L
 private const val TRACE_STEP_DP = 3f
 private const val MAX_ZOOM = 12f
 private const val MAX_MAGNIFIER_ZOOM = 60f

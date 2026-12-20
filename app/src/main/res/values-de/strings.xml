@@ -218,7 +218,7 @@
     <string name="tool_tap">Antippen</string>
     <string name="tool_strip">Strip</string>
     <string name="tool_line">Linie</string>
-    <string name="tool_brush_hint">Über die LEDs malen. Mit zwei Fingern zoomen.</string>
+    <string name="tool_brush_hint">Alle LEDs im Kreis kommen in die Region. Mit zwei Fingern zoomen.</string>
     <string name="tool_lasso_hint">Die LEDs umkreisen.</string>
     <string name="tool_eraser_hint">Entfernt LEDs aus ihrer Region.</string>
     <string name="tool_tap_hint">Einzelne LEDs antippen. Liegen mehrere eng beieinander, öffnet sich eine Lupe.</string>

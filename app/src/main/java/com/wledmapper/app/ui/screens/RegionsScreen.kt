@@ -410,7 +410,7 @@ private fun ToolOptions(state: RegionsState, viewModel: RegionsViewModel) {
                 label = stringResource(R.string.regions_brush_size),
                 valueText = state.brushDp.roundToInt().toString(),
                 value = state.brushDp,
-                range = 4f..64f,
+                range = RegionsViewModel.MIN_BRUSH_DP..RegionsViewModel.MAX_BRUSH_DP,
                 steps = 0,
                 onChange = viewModel::setBrush,
             )

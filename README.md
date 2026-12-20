@@ -6,6 +6,19 @@ Alternatively, you paint regions on a photo of your motif, and each one becomes 
 
 Kotlin · Jetpack Compose · Material 3 · CameraX · OkHttp · kotlinx.serialization · minSdk 26
 
+## Screenshots
+
+Regions on a tablet in landscape: each color becomes its own WLED segment, the dashed line shows the direction of
+the effects.
+
+![Region editor on a tablet: a tree with the regions Tree, Star and Trunk](docs/images/regions-tablet.png)
+
+| 2D grid | Export | Regions on a phone |
+|---|---|---|
+| ![Suggested grid with the LEDs of the tree](docs/images/grid.png) | ![Upload to WLED](docs/images/export.png) | ![Region editor on a phone](docs/images/regions-phone.png) |
+
+The motif in the screenshots is an illustration with example data.
+
 ## Requirements
 
 - Android phone with a camera, Android 8.0 (API 26) or newer, on the same network as the WLED controller

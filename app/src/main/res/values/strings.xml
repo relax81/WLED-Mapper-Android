@@ -228,7 +228,7 @@
     <string name="tool_tap">Tap</string>
     <string name="tool_strip">Strip</string>
     <string name="tool_line">Line</string>
-    <string name="tool_brush_hint">Paint over the LEDs. Zoom with two fingers.</string>
+    <string name="tool_brush_hint">All LEDs inside the circle are added to the region. Zoom with two fingers.</string>
     <string name="tool_lasso_hint">Draw around the LEDs.</string>
     <string name="tool_eraser_hint">Removes LEDs from their region.</string>
     <string name="tool_tap_hint">Tap single LEDs. If several are close together, a magnifier opens.</string>

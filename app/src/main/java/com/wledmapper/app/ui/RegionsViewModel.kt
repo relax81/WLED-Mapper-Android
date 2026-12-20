@@ -260,7 +260,7 @@ class RegionsViewModel(application: Application) : AndroidViewModel(application)
 
     fun setTool(tool: RegionTool) = _state.update { it.copy(tool = tool) }
 
-    fun setBrush(dp: Float) = _state.update { it.copy(brushDp = dp.coerceIn(4f, 64f)) }
+    fun setBrush(dp: Float) = _state.update { it.copy(brushDp = dp.coerceIn(MIN_BRUSH_DP, MAX_BRUSH_DP)) }
 
     fun setStripNeighbors(count: Int) = _state.update { it.copy(stripNeighbors = count.coerceIn(1, 25)) }
 
@@ -319,6 +319,10 @@ class RegionsViewModel(application: Application) : AndroidViewModel(application)
 
     companion object {
         private const val MAX_UNDO = 50
+
+        /** Radius of the brush. */
+        const val MIN_BRUSH_DP = 4f
+        const val MAX_BRUSH_DP = 120f
 
         /** 0xRRGGBB, strong colors that LEDs reproduce well. */
         val PALETTE = listOf(
