@@ -28,6 +28,7 @@
     <string name="setup_led_count">LED count (automatic from /json/info)</string>
     <string name="setup_next_camera">Next: set up camera</string>
     <string name="setup_all_off">Turn all LEDs off</string>
+    <string name="setup_support_kofi">Support me on Ko-fi</string>
     <string name="setup_language">Language</string>
     <string name="language_system">System language</string>
     <string name="language_german" translatable="false">Deutsch</string>

@@ -1,5 +1,7 @@
 # WLED Mapper (Android)
 
+[![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/leif3d)
+
 Measures the physical positions of the LEDs on a WLED strip with your phone's camera, converts them
 into a 2D grid and uploads the resulting `ledmap.json` directly to the WLED controller.
 Alternatively, you paint regions on a photo of your motif, and each one becomes a WLED segment of its own.
@@ -97,6 +99,12 @@ Unit tests for the mapping algorithm: `./gradlew testDebugUnitTest`.
 | `domain.regions` | `RegionMapper`: order of the LEDs inside the regions, 1D ledmap and segments |
 | `domain.mapping` | `LedMapConverter` (grid + BFS collision resolution), test gradient |
 | `ui` / `ui.screens` / `ui.theme` | `MainViewModel`, `RegionsViewModel`, setup, scan, grid and region screens, theme |
+
+## Support
+
+The app is free. If it is useful to you, you can support its development on Ko-fi.
+
+[![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/leif3d)
 
 ## License
 

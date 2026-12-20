@@ -24,12 +24,14 @@ import androidx.compose.material.icons.filled.AutoFixHigh
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Lightbulb
+import androidx.compose.material.icons.filled.LocalCafe
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Router
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -63,6 +65,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -81,6 +84,9 @@ import kotlin.math.roundToLong
 
 private const val PAGE_CONNECTION = 0
 private const val PAGE_CAMERA = 1
+
+private const val KOFI_URL = "https://ko-fi.com/leif3d"
+private val KofiColor = Color(0xFFFF5E5B)
 
 /**
  * Setup in zwei kurzen Seiten statt einer langen Scroll-Liste:
@@ -251,6 +257,23 @@ private fun ConnectionPage(viewModel: MainViewModel, onNext: () -> Unit) {
         ) {
             Text(stringResource(R.string.setup_all_off))
         }
+        KofiButton(modifier = Modifier.align(Alignment.CenterHorizontally))
+    }
+}
+
+/** Voluntary support link in the colors of Ko-fi. */
+@Composable
+private fun KofiButton(modifier: Modifier = Modifier) {
+    val uriHandler = LocalUriHandler.current
+    Button(
+        // Throws if no app can open web links.
+        onClick = { runCatching { uriHandler.openUri(KOFI_URL) } },
+        modifier = modifier,
+        colors = ButtonDefaults.buttonColors(containerColor = KofiColor, contentColor = Color.White),
+    ) {
+        Icon(Icons.Filled.LocalCafe, null, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(stringResource(R.string.setup_support_kofi), fontWeight = FontWeight.Bold)
     }
 }
 

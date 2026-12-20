@@ -21,6 +21,7 @@
     <string name="setup_led_count">LED-Anzahl (automatisch aus /json/info)</string>
     <string name="setup_next_camera">Weiter: Kamera einrichten</string>
     <string name="setup_all_off">Alle LEDs ausschalten</string>
+    <string name="setup_support_kofi">Unterstütze mich auf Ko-fi</string>
     <string name="setup_language">Sprache</string>
     <string name="language_system">Systemsprache</string>
 
