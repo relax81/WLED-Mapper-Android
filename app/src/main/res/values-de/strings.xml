@@ -4,7 +4,7 @@
     <!-- Navigation -->
     <string name="tab_setup">Setup</string>
     <string name="tab_scan">Scan</string>
-    <string name="tab_grid">Grid &amp; Export</string>
+    <string name="tab_grid">Raster &amp; Export</string>
 
     <!-- Setup: connection -->
     <string name="setup_page_connection">1 · Verbindung</string>
@@ -29,16 +29,16 @@
     <string name="camera_calibrating">Kalibriere …</string>
     <string name="camera_auto_calibrate">Auto-Kalibrieren</string>
     <string name="camera_go_to_scan">Zum Scan</string>
-    <string name="camera_threshold">Brightness Threshold</string>
+    <string name="camera_threshold">Schwellenwert (Helligkeit)</string>
     <string name="camera_fixed_exposure">Feste Belichtung (empfohlen)</string>
     <string name="camera_fixed_exposure_hint">Kurze Belichtungszeit: Das Bild wird absichtlich dunkel, nur LEDs bleiben hell.</string>
     <string name="camera_exposure_time">Belichtungszeit</string>
     <string name="camera_exposure_compensation">Belichtungskorrektur</string>
     <string name="camera_less_settings">Weniger Einstellungen</string>
     <string name="camera_more_settings">Erweiterte Einstellungen</string>
-    <string name="camera_pre_capture_delay">Pre-Capture Delay</string>
-    <string name="camera_frames_per_led">Frames pro LED (Median)</string>
-    <string name="camera_auto_skip">Auto-Skip</string>
+    <string name="camera_pre_capture_delay">Wartezeit vor der Aufnahme</string>
+    <string name="camera_frames_per_led">Bilder pro LED (Median)</string>
+    <string name="camera_auto_skip">Automatisch überspringen</string>
     <string name="camera_auto_skip_hint">Nicht erkannte LEDs überspringen. Aus: Scan hält an, du tippst die LED an.</string>
     <string name="camera_mask_preview">Masken-Vorschau</string>
     <string name="camera_mask_preview_hint">Bereiche über dem Schwellenwert rot einfärben</string>
@@ -60,7 +60,7 @@
     <string name="scan_again">Neu scannen</string>
     <string name="scan_start">Scan starten</string>
     <string name="scan_from_led">Ab LED %1$d</string>
-    <string name="scan_grid">Grid</string>
+    <string name="scan_grid">Raster</string>
     <string name="scan_preparing_wled">Bereite WLED vor …</string>
     <string name="scan_pause">Pause</string>
     <string name="scan_resume">Fortsetzen</string>
@@ -85,8 +85,8 @@
     <string name="grid_suggestion_active">Empfohlene Größe %1$d x %2$d ist aktiv</string>
     <string name="grid_suggestion">Empfohlen: %1$d x %2$d (aus dem LED-Abstand)</string>
     <string name="grid_apply">Übernehmen</string>
-    <string name="grid_width">Width</string>
-    <string name="grid_height">Height</string>
+    <string name="grid_width">Breite</string>
+    <string name="grid_height">Höhe</string>
     <string name="grid_decrease">%1$s verringern</string>
     <string name="grid_increase">%1$s erhöhen</string>
     <string name="grid_flip_x">X spiegeln</string>
@@ -107,7 +107,7 @@
     <string name="grid_go_to_scan">Zum Scan</string>
 
     <!-- Map test -->
-    <string name="test_intro">Lässt ein Lauflicht über die echten LEDs laufen. Die gleiche Zeile bzw. Spalte wird oben im Raster weiß umrandet – stimmt beides überein, passt die Map.</string>
+    <string name="test_intro">Lässt ein Lauflicht über die echten LEDs laufen. Die gleiche Zeile bzw. Spalte wird oben im Raster weiß umrandet – stimmt beides überein, passt die Zuordnung.</string>
     <string name="test_target_physical">Vor dem Upload</string>
     <string name="test_target_ledmap">ledmap auf WLED</string>
     <string name="test_physical_hint">Die App rechnet die Rasterzellen selbst in LED-Nummern um. WLED wird dafür auf 1D ohne ledmap umgestellt – danach erneut hochladen oder „ledmap auf WLED“ testen, um die 2D-Matrix wieder einzuschalten.</string>
@@ -147,7 +147,7 @@
     <string name="msg_wait_calibration">Bitte warten, bis die Kalibrierung fertig ist</string>
     <string name="msg_wait_upload">Bitte warten, bis der Upload fertig ist</string>
     <string name="msg_connect_first">Zuerst im Setup mit einem WLED-Controller verbinden</string>
-    <string name="msg_switched_to_strip">WLED für den Scan auf 1D (Strip) umgestellt</string>
+    <string name="msg_switched_to_strip">WLED für den Scan auf 1D (LED-Streifen) umgestellt</string>
     <string name="msg_scan_finished_grid">Scan abgeschlossen: %1$d von %2$d LEDs erfasst · Raster %3$d x %4$d</string>
     <string name="msg_scan_finished">Scan abgeschlossen: %1$d von %2$d LEDs erfasst</string>
     <string name="msg_connection_restored">Verbindung wiederhergestellt – weiter bei LED %1$d</string>
@@ -157,7 +157,7 @@
     <string name="msg_not_during_scan">Während eines Scans nicht möglich</string>
     <string name="msg_not_during_calibration">Während der Kalibrierung nicht möglich</string>
     <string name="msg_not_during_scan_or_calibration">Während Scan oder Kalibrierung nicht möglich</string>
-    <string name="msg_map_test_aborted">Map-Test abgebrochen: %1$s</string>
+    <string name="msg_map_test_aborted">Test abgebrochen: %1$s</string>
     <string name="msg_all_off_failed">LEDs konnten nicht ausgeschaltet werden: %1$s</string>
     <string name="msg_no_address">Keine WLED-Adresse gesetzt</string>
     <string name="msg_uploaded_too_large">ledmap.json hochgeladen, aber %1$d Zellen sind für WLED 0.15 zu viel (max. ca. %2$d): Ein Teil der LEDs kann dunkel bleiben. Bitte Raster verkleinern.</string>
