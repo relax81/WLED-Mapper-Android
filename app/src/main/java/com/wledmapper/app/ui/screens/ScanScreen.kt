@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.GridOn
 import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.SkipNext
@@ -80,6 +81,7 @@ fun ScanScreen(
             CameraPreview(
                 analyzer = viewModel.analyzer,
                 onCameraBound = viewModel::onCameraBound,
+                onImageSource = viewModel::onPreviewImageSource,
                 modifier = Modifier.fillMaxSize(),
             )
             DetectionOverlay(
@@ -114,6 +116,13 @@ fun ScanScreen(
                     onSkip = viewModel::skipCurrentLed,
                     onRetry = viewModel::retryCurrentLed,
                 )
+            }
+            if (scan.phase == ScanPhase.FINISHED && cameraGranted) {
+                FilledTonalButton(onClick = viewModel::retakePhoto) {
+                    Icon(Icons.Filled.PhotoCamera, null)
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(R.string.scan_retake_photo))
+                }
             }
             scan.info?.takeIf { !waitingForTap }?.let { InfoChip(it.asString()) }
         }

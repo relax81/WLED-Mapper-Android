@@ -1,5 +1,6 @@
 package com.wledmapper.app.ui.screens
 
+import android.graphics.Bitmap
 import android.util.Size
 import android.view.ViewGroup
 import androidx.camera.core.Camera
@@ -49,6 +50,7 @@ fun CameraPreview(
     analyzer: LedDetectorAnalyzer,
     onCameraBound: (Camera?) -> Unit,
     modifier: Modifier = Modifier,
+    onImageSource: (((() -> Bitmap?)?) -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -67,6 +69,14 @@ fun CameraPreview(
     }
 
     AndroidView(factory = { previewView }, modifier = modifier)
+
+    if (onImageSource != null) {
+        DisposableEffect(previewView) {
+            // The bitmap contains exactly the visible area, like the LED coordinates.
+            onImageSource { previewView.bitmap }
+            onDispose { onImageSource(null) }
+        }
+    }
 
     DisposableEffect(lifecycleOwner, analyzer) {
         var provider: ProcessCameraProvider? = null

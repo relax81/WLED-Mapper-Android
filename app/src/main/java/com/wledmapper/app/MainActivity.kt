@@ -1,9 +1,11 @@
 package com.wledmapper.app
 
 import android.Manifest
+import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -12,6 +14,7 @@ import androidx.activity.viewModels
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Brush
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.GridOn
 import androidx.compose.material.icons.filled.Settings
@@ -29,13 +32,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wledmapper.app.ui.AppTab
 import com.wledmapper.app.ui.MainViewModel
+import com.wledmapper.app.ui.RegionsViewModel
 import com.wledmapper.app.ui.screens.GridScreen
+import com.wledmapper.app.ui.screens.RegionsScreen
 import com.wledmapper.app.ui.screens.ScanScreen
 import com.wledmapper.app.ui.screens.SetupScreen
 import com.wledmapper.app.ui.theme.WledMapperTheme
@@ -43,13 +49,14 @@ import com.wledmapper.app.ui.theme.WledMapperTheme
 class MainActivity : ComponentActivity() {
 
     private val viewModel: MainViewModel by viewModels()
+    private val regionsViewModel: RegionsViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
             WledMapperTheme {
-                MainScreen(viewModel)
+                MainScreen(viewModel, regionsViewModel)
             }
         }
     }
@@ -60,8 +67,10 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+private const val TABLET_MIN_WIDTH_DP = 600
+
 @Composable
-private fun MainScreen(viewModel: MainViewModel) {
+private fun MainScreen(viewModel: MainViewModel, regionsViewModel: RegionsViewModel) {
     val context = LocalContext.current
     val tab by viewModel.tab.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -78,6 +87,16 @@ private fun MainScreen(viewModel: MainViewModel) {
 
     LaunchedEffect(Unit) {
         if (!cameraGranted) permissionLauncher.launch(Manifest.permission.CAMERA)
+    }
+    // The camera screens are portrait only. On tablets the region editor may be rotated.
+    val activity = LocalActivity.current
+    val isTablet = LocalConfiguration.current.smallestScreenWidthDp >= TABLET_MIN_WIDTH_DP
+    LaunchedEffect(tab, isTablet) {
+        activity?.requestedOrientation = if (isTablet && tab == AppTab.REGIONS) {
+            ActivityInfo.SCREEN_ORIENTATION_FULL_USER
+        } else {
+            ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        }
     }
     LaunchedEffect(Unit) {
         viewModel.messages.collect { snackbarHostState.showSnackbar(it.resolve(context)) }
@@ -106,6 +125,12 @@ private fun MainScreen(viewModel: MainViewModel) {
                     icon = { Icon(Icons.Filled.GridOn, null) },
                     label = { Text(stringResource(R.string.tab_grid)) },
                 )
+                NavigationBarItem(
+                    selected = tab == AppTab.REGIONS,
+                    onClick = { viewModel.selectTab(AppTab.REGIONS) },
+                    icon = { Icon(Icons.Filled.Brush, null) },
+                    label = { Text(stringResource(R.string.tab_regions)) },
+                )
             }
         },
     ) { innerPadding ->
@@ -117,6 +142,7 @@ private fun MainScreen(viewModel: MainViewModel) {
             AppTab.SETUP -> SetupScreen(viewModel, cameraGranted, requestCamera, contentModifier)
             AppTab.SCAN -> ScanScreen(viewModel, cameraGranted, requestCamera, contentModifier)
             AppTab.GRID -> GridScreen(viewModel, contentModifier)
+            AppTab.REGIONS -> RegionsScreen(viewModel, regionsViewModel, contentModifier)
         }
     }
 }

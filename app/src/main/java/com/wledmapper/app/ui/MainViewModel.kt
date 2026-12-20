@@ -2,6 +2,7 @@ package com.wledmapper.app.ui
 
 import android.app.Application
 import android.content.ContentResolver
+import android.graphics.Bitmap
 import android.net.Uri
 import androidx.annotation.StringRes
 import androidx.camera.core.Camera
@@ -15,6 +16,7 @@ import com.wledmapper.app.camera.ExposureRequest
 import com.wledmapper.app.camera.ManualExposureRange
 import com.wledmapper.app.camera.FrameResult
 import com.wledmapper.app.camera.LedDetectorAnalyzer
+import com.wledmapper.app.data.regions.RegionProjectStore
 import com.wledmapper.app.data.settings.AppPreferences
 import com.wledmapper.app.data.settings.StoredScan
 import com.wledmapper.app.data.settings.StoredSettings
@@ -64,12 +66,13 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import java.io.IOException
 
-enum class AppTab { SETUP, SCAN, GRID }
+enum class AppTab { SETUP, SCAN, GRID, REGIONS }
 
 data class SetupState(
     val host: String = "",
     val deviceName: String? = null,
     val firmware: String? = null,
+    val mac: String = "",
     val ledCount: Int = 0,
     val maxSegments: Int = 16,
     /** Größte ledmap (in Zellen), die der Controller vollständig laden kann. */
@@ -160,6 +163,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = WledRepository()
     private val discovery = WledDiscovery(application)
     private val preferences = AppPreferences(application)
+    private val projectStore = RegionProjectStore(application)
 
     /** Gemeinsamer Analyzer für Setup- und Scan-Screen. */
     val analyzer = LedDetectorAnalyzer()
@@ -221,6 +225,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     private var camera: Camera? = null
+
+    /** Returns the visible camera image; set while a preview is on screen. */
+    private var previewImage: (() -> Bitmap?)? = null
     private var aeLocked = false
 
     /** Die Kamera wurde neu gebunden: Belichtung muss erst einschwingen und neu gesperrt werden. */
@@ -294,6 +301,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _messages.tryEmit(text)
     }
 
+    /** Shows a message from another ViewModel. */
+    fun showMessage(text: UiText) = message(text)
+
     private fun message(@StringRes id: Int, vararg args: Any) = message(uiText(id, *args))
 
     private fun addressError(e: IllegalArgumentException): UiText =
@@ -351,6 +361,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     it.copy(
                         deviceName = info.name,
                         firmware = info.ver,
+                        mac = info.mac,
                         ledCount = ledCount,
                         maxSegments = info.leds.maxseg.coerceAtLeast(1),
                         maxMapCells = WledRepository.maxLedMapCells(info.arch),
@@ -510,6 +521,63 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun onPreviewImageSource(source: (() -> Bitmap?)?) {
+        previewImage = source
+    }
+
+    /**
+     * Saves the visible camera image as background for the region editor. It shows exactly the area the
+     * LED positions refer to, as long as the phone has not been moved since the scan.
+     */
+    private suspend fun savePreviewImage(cam: Camera): Boolean {
+        // The scan uses a very short exposure, a photo needs the automatic one.
+        try {
+            CameraLocks.apply(cam, ExposureRequest(manualExposureUs = null, iso = 100, locked = false))
+            CameraLocks.setExposureIndex(cam, 0)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // Better a dark photo than none.
+        }
+        aeLocked = false
+        exposureRelockNeeded = true
+        delay(PHOTO_SETTLE_MS)
+        val image = previewImage?.invoke() ?: return false
+        return projectStore.saveScanPhoto(image)
+    }
+
+    /** Photo at the end of a scan, with all LEDs dimmed so that the motif is visible in a dark room. */
+    private suspend fun takeScanPhoto(host: String, ledCount: Int) {
+        val cam = camera ?: return
+        _scan.update { it.copy(info = uiText(R.string.scan_info_photo)) }
+        try {
+            repository.setColors(host, IntArray(ledCount) { PHOTO_LED_COLOR })
+        } catch (e: IOException) {
+            // Without LEDs the photo may still be usable.
+        }
+        savePreviewImage(cam)
+    }
+
+    /** Takes the photo again, e.g. with the room light on. The LEDs stay as they are. */
+    fun retakePhoto() {
+        val cam = camera
+        if (cam == null) {
+            message(R.string.msg_camera_inactive)
+            return
+        }
+        if (_scan.value.active || _calibrating.value) return
+        viewModelScope.launch {
+            message(if (savePreviewImage(cam)) R.string.msg_photo_saved else R.string.msg_photo_failed)
+            // Back to the exposure for detecting LEDs.
+            if (useManualExposure()) {
+                setLocked(cam, true)
+                exposureRelockNeeded = false
+            } else {
+                CameraLocks.setExposureIndex(cam, _detection.value.exposureIndex)
+            }
+        }
+    }
+
     /** Wird aufgerufen, wenn der Scan-Screen verlassen wird: laufender Scan pausiert. */
     fun onScanScreenHidden() {
         val st = _scan.value
@@ -563,7 +631,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
      * 5. Schwellenwert = Umgebung + 25 (aber sicher unterhalb der LED-Helligkeit).
      */
     fun autoCalibrate() {
-        if (_calibrating.value || _scan.value.active) return
+        if (_calibrating.value || _scan.value.active || _uploading.value) return
         val cam = camera
         if (cam == null) {
             message(R.string.msg_camera_inactive)
@@ -754,6 +822,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val runningTest = detachMapTest()
         scanJob = viewModelScope.launch {
             runningTest?.cancelAndJoin()
+            // The old photo does not belong to the new positions.
+            if (!canResume) projectStore.deleteScanPhoto()
             runScan(s.host, s.ledCount, s.maxSegments, startIndex)
         }
     }
@@ -882,6 +952,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             index++
         }
 
+        takeScanPhoto(host, ledCount)
         runCatching { repository.allOff(host, ledCount) }
         camera?.let { setLocked(it, false) }
         _scan.update { it.copy(phase = ScanPhase.FINISHED, currentIndex = ledCount, info = null) }
@@ -1272,6 +1343,32 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /**
+     * Runs a transfer to WLED that must not overlap with a scan, a calibration, a map test or another
+     * upload. [block] returns the message for the user.
+     */
+    fun runUpload(block: suspend () -> UiText) {
+        if (_uploading.value) return
+        if (_scan.value.active || _calibrating.value) {
+            message(R.string.msg_not_during_scan_or_calibration)
+            return
+        }
+        val runningTest = detachMapTest()
+        _uploading.value = true
+        viewModelScope.launch {
+            try {
+                runningTest?.cancelAndJoin()
+                message(block())
+            } catch (e: IOException) {
+                message(R.string.msg_upload_failed, e.toUiText())
+            } catch (e: IllegalArgumentException) {
+                message(addressError(e))
+            } finally {
+                _uploading.value = false
+            }
+        }
+    }
+
     fun turnAllOff() {
         val s = _setup.value
         if (s.host.isBlank()) return
@@ -1311,6 +1408,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         private const val MAP_TEST_RESTART_DELAY_MS = 400L
         private const val DISCOVERY_DURATION_MS = 30_000L
         private const val AE_SETTLE_MS = 800L
+        private const val PHOTO_SETTLE_MS = 1500L
+        private const val PHOTO_LED_COLOR = 0x303030
         private const val LOCK_SETTLE_MS = 300L
         private const val CALIBRATION_WINDOW_MS = 1500L
         private const val CALIBRATION_FRAMES = 8

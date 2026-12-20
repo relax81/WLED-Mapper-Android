@@ -136,6 +136,31 @@ class WledRepository(
         }
     }
 
+    /** `GET /<path>`: content of a file on the controller or null if it does not exist. */
+    suspend fun fetchFile(host: String, path: String): String? {
+        val request = Request.Builder()
+            .url("${baseUrl(host)}/$path")
+            .get()
+            .build()
+        return withRetry {
+            try {
+                execute(uploadClient, request)
+            } catch (e: WledHttpException) {
+                if (e.code != 404) throw e
+                null
+            }
+        }
+    }
+
+    /** null if [text] is not a JSON object. */
+    fun parseObject(text: String): JsonObject? = try {
+        json.parseToJsonElement(text) as? JsonObject
+    } catch (e: SerializationException) {
+        null
+    }
+
+    suspend fun postStateWithRetry(host: String, body: JsonObject) = withRetry { postState(host, body) }
+
     /**
      * Bereitet den Controller auf den Scan vor: Segment 0 deckt alle LEDs ab, Effekt "Solid" (fx 0),
      * volle Helligkeit, keine Übergänge, weitere Segmente aus, danach alle LEDs schwarz.
