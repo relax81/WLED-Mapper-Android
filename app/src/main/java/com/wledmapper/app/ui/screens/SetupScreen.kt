@@ -57,14 +57,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.wledmapper.app.R
+import com.wledmapper.app.text.asString
 import com.wledmapper.app.ui.AppTab
 import com.wledmapper.app.ui.MainViewModel
-import java.util.Locale
 import kotlin.math.log2
 import kotlin.math.pow
 import kotlin.math.roundToInt
@@ -112,12 +114,12 @@ fun SetupScreen(
                 selected = page == PAGE_CONNECTION,
                 onClick = { page = PAGE_CONNECTION },
                 shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
-            ) { Text(if (setup.connected) "Verbindung ✓" else "1 · Verbindung") }
+            ) { Text(stringResource(if (setup.connected) R.string.setup_page_connection_done else R.string.setup_page_connection)) }
             SegmentedButton(
                 selected = page == PAGE_CAMERA,
                 onClick = { page = PAGE_CAMERA },
                 shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
-            ) { Text("2 · Kamera") }
+            ) { Text(stringResource(R.string.setup_page_camera)) }
         }
 
         when (page) {
@@ -137,10 +139,10 @@ private fun ConnectionPage(viewModel: MainViewModel, onNext: () -> Unit) {
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        SectionCard(title = "WLED-Controller", icon = { Icon(Icons.Filled.Router, null) }) {
+        SectionCard(title = stringResource(R.string.setup_controller), icon = { Icon(Icons.Filled.Router, null) }) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = if (setup.discovering) "Suche im Netzwerk …" else "Gefundene Geräte",
+                    text = stringResource(if (setup.discovering) R.string.setup_searching else R.string.setup_devices_found),
                     style = MaterialTheme.typography.labelLarge,
                     modifier = Modifier.weight(1f),
                 )
@@ -150,14 +152,14 @@ private fun ConnectionPage(viewModel: MainViewModel, onNext: () -> Unit) {
                     TextButton(onClick = viewModel::startDiscovery) {
                         Icon(Icons.Filled.Refresh, null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text("Erneut suchen")
+                        Text(stringResource(R.string.setup_search_again))
                     }
                 }
             }
             if (setup.discovered.isEmpty()) {
                 Text(
-                    text = setup.discoveryError
-                        ?: if (setup.discovering) "Noch keine Geräte gefunden" else "Keine Geräte gefunden – IP manuell eingeben",
+                    text = setup.discoveryError?.asString()
+                        ?: stringResource(if (setup.discovering) R.string.setup_no_devices_yet else R.string.setup_no_devices),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -190,7 +192,7 @@ private fun ConnectionPage(viewModel: MainViewModel, onNext: () -> Unit) {
                 OutlinedTextField(
                     value = setup.host,
                     onValueChange = viewModel::onHostChanged,
-                    label = { Text("IP-Adresse") },
+                    label = { Text(stringResource(R.string.setup_ip_address)) },
                     placeholder = { Text("192.168.1.50") },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
@@ -202,17 +204,17 @@ private fun ConnectionPage(viewModel: MainViewModel, onNext: () -> Unit) {
                     if (setup.infoLoading) {
                         CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                     } else {
-                        Text("Verbinden")
+                        Text(stringResource(R.string.setup_connect))
                     }
                 }
             }
 
             setup.infoError?.let {
-                Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                Text(it.asString(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             }
             if (setup.deviceName != null && setup.infoError == null) {
                 Text(
-                    text = "${setup.deviceName} · WLED ${setup.firmware} · ${setup.ledCount} LEDs",
+                    text = stringResource(R.string.device_summary, setup.deviceName.orEmpty(), setup.firmware.orEmpty(), setup.ledCount),
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold,
                 )
@@ -227,14 +229,14 @@ private fun ConnectionPage(viewModel: MainViewModel, onNext: () -> Unit) {
                 .fillMaxWidth()
                 .height(52.dp),
         ) {
-            Text("Weiter: Kamera einrichten")
+            Text(stringResource(R.string.setup_next_camera))
         }
         OutlinedButton(
             onClick = viewModel::turnAllOff,
             enabled = setup.host.isNotBlank(),
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Text("Alle LEDs ausschalten")
+            Text(stringResource(R.string.setup_all_off))
         }
     }
 }
@@ -276,14 +278,14 @@ private fun CameraPage(
                 )
                 if (detection.showMask) {
                     OverlayLabel(
-                        text = "Rot = heller als der Schwellenwert. Dort würde eine LED erkannt – " +
-                            "bei ausgeschalteten LEDs sollte nichts rot sein.",
+                        text = stringResource(R.string.camera_mask_hint),
                         modifier = Modifier.align(Alignment.TopStart),
                     )
                 }
                 OverlayLabel(
-                    text = frame?.let { "Umgebung ${it.robustMaxLuma} · Max ${it.maxLuma} · Schwelle ${detection.threshold}" }
-                        ?: "Warte auf Kamera …",
+                    text = frame?.let {
+                        stringResource(R.string.camera_levels, it.robustMaxLuma, it.maxLuma, detection.threshold)
+                    } ?: stringResource(R.string.camera_waiting),
                     modifier = Modifier.align(Alignment.BottomStart),
                 )
             } else {
@@ -309,11 +311,11 @@ private fun CameraPage(
                     if (calibrating) {
                         CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                         Spacer(Modifier.width(8.dp))
-                        Text("Kalibriere …")
+                        Text(stringResource(R.string.camera_calibrating))
                     } else {
                         Icon(Icons.Filled.AutoFixHigh, null)
                         Spacer(Modifier.width(6.dp))
-                        Text("Auto-Kalibrieren")
+                        Text(stringResource(R.string.camera_auto_calibrate))
                     }
                 }
                 Button(
@@ -323,12 +325,12 @@ private fun CameraPage(
                 ) {
                     Icon(Icons.Filled.PlayArrow, null)
                     Spacer(Modifier.width(6.dp))
-                    Text("Zum Scan")
+                    Text(stringResource(R.string.camera_go_to_scan))
                 }
             }
 
             LabeledSlider(
-                label = "Brightness Threshold",
+                label = stringResource(R.string.camera_threshold),
                 valueText = detection.threshold.toString(),
                 value = detection.threshold.toFloat(),
                 range = 0f..255f,
@@ -339,8 +341,8 @@ private fun CameraPage(
             val manual = manualRange
             if (manual != null) {
                 SwitchRow(
-                    title = "Feste Belichtung (empfohlen)",
-                    subtitle = "Kurze Belichtungszeit: Das Bild wird absichtlich dunkel, nur LEDs bleiben hell.",
+                    title = stringResource(R.string.camera_fixed_exposure),
+                    subtitle = stringResource(R.string.camera_fixed_exposure_hint),
                     checked = detection.manualExposure,
                     onChange = viewModel::setManualExposure,
                 )
@@ -349,7 +351,7 @@ private fun CameraPage(
                 val minLog = log2(manual.minExposureUs.toFloat())
                 val maxLog = log2(manual.maxExposureUs.toFloat())
                 LabeledSlider(
-                    label = "Belichtungszeit",
+                    label = stringResource(R.string.camera_exposure_time),
                     valueText = MainViewModel.formatExposure(detection.exposureUs),
                     value = log2(detection.exposureUs.toFloat()).coerceIn(minLog, maxLog),
                     range = minLog..maxLog,
@@ -360,8 +362,8 @@ private fun CameraPage(
                 exposure?.takeIf { it.supported && it.maxIndex > it.minIndex }?.let { range ->
                     val ev = detection.exposureIndex * range.stepEv
                     LabeledSlider(
-                        label = "Belichtungskorrektur",
-                        valueText = String.format(Locale.GERMANY, "%+.1f EV", ev),
+                        label = stringResource(R.string.camera_exposure_compensation),
+                        valueText = stringResource(R.string.value_ev, ev),
                         value = detection.exposureIndex.toFloat().coerceIn(range.minIndex.toFloat(), range.maxIndex.toFloat()),
                         range = range.minIndex.toFloat()..range.maxIndex.toFloat(),
                         steps = (range.maxIndex - range.minIndex - 1).coerceAtLeast(0),
@@ -373,19 +375,19 @@ private fun CameraPage(
             TextButton(onClick = { advancedOpen = !advancedOpen }) {
                 Icon(if (advancedOpen) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, null)
                 Spacer(Modifier.width(4.dp))
-                Text(if (advancedOpen) "Weniger Einstellungen" else "Erweiterte Einstellungen")
+                Text(stringResource(if (advancedOpen) R.string.camera_less_settings else R.string.camera_more_settings))
             }
             if (advancedOpen) {
                 LabeledSlider(
-                    label = "Pre-Capture Delay",
-                    valueText = "${detection.preCaptureDelayMs} ms",
+                    label = stringResource(R.string.camera_pre_capture_delay),
+                    valueText = stringResource(R.string.value_ms, detection.preCaptureDelayMs),
                     value = detection.preCaptureDelayMs.toFloat(),
                     range = 20f..1000f,
                     steps = 0,
                     onChange = { viewModel.setPreCaptureDelay((it / 10f).roundToInt() * 10) },
                 )
                 LabeledSlider(
-                    label = "Frames pro LED (Median)",
+                    label = stringResource(R.string.camera_frames_per_led),
                     valueText = detection.framesPerLed.toString(),
                     value = detection.framesPerLed.toFloat(),
                     range = 1f..9f,
@@ -393,14 +395,14 @@ private fun CameraPage(
                     onChange = { viewModel.setFramesPerLed(it.roundToInt()) },
                 )
                 SwitchRow(
-                    title = "Auto-Skip",
-                    subtitle = "Nicht erkannte LEDs überspringen. Aus: Scan hält an, du tippst die LED an.",
+                    title = stringResource(R.string.camera_auto_skip),
+                    subtitle = stringResource(R.string.camera_auto_skip_hint),
                     checked = detection.autoSkipDim,
                     onChange = viewModel::setAutoSkip,
                 )
                 SwitchRow(
-                    title = "Masken-Vorschau",
-                    subtitle = "Bereiche über dem Schwellenwert rot einfärben",
+                    title = stringResource(R.string.camera_mask_preview),
+                    subtitle = stringResource(R.string.camera_mask_preview_hint),
                     checked = detection.showMask,
                     onChange = viewModel::setShowMask,
                 )
@@ -434,7 +436,7 @@ private fun LedCountField(ledCount: Int, onChange: (Int) -> Unit) {
             text = value.filter { it.isDigit() }.take(4)
             onChange(text.toIntOrNull() ?: 0)
         },
-        label = { Text("LED-Anzahl (automatisch aus /json/info)") },
+        label = { Text(stringResource(R.string.setup_led_count)) },
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         modifier = Modifier.fillMaxWidth(),
@@ -525,8 +527,8 @@ internal fun WarningText(text: String) {
 @Composable
 internal fun CameraPermissionHint(onRequestCamera: () -> Unit, modifier: Modifier = Modifier) {
     Column(modifier = modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text("Kamerazugriff wird benötigt", color = Color.White)
+        Text(stringResource(R.string.camera_permission_needed), color = Color.White)
         Spacer(Modifier.height(8.dp))
-        Button(onClick = onRequestCamera) { Text("Kamera erlauben") }
+        Button(onClick = onRequestCamera) { Text(stringResource(R.string.camera_permission_grant)) }
     }
 }

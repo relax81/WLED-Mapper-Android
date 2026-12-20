@@ -3,10 +3,12 @@ package com.wledmapper.app.ui
 import android.app.Application
 import android.content.ContentResolver
 import android.net.Uri
+import androidx.annotation.StringRes
 import androidx.camera.core.Camera
 import androidx.camera.core.CameraControl
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.wledmapper.app.R
 import com.wledmapper.app.camera.CameraLocks
 import com.wledmapper.app.camera.ExposureRange
 import com.wledmapper.app.camera.ExposureRequest
@@ -26,6 +28,9 @@ import com.wledmapper.app.domain.mapping.LedMapResult
 import com.wledmapper.app.domain.mapping.LedPoint
 import com.wledmapper.app.domain.mapping.PointSource
 import com.wledmapper.app.domain.mapping.TestGradient
+import com.wledmapper.app.text.UiText
+import com.wledmapper.app.text.toUiText
+import com.wledmapper.app.text.uiText
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -70,10 +75,10 @@ data class SetupState(
     /** Größte ledmap (in Zellen), die der Controller vollständig laden kann. */
     val maxMapCells: Int = LedMapConverter.DEFAULT_MAX_CELLS,
     val infoLoading: Boolean = false,
-    val infoError: String? = null,
+    val infoError: UiText? = null,
     val discovered: List<WledDevice> = emptyList(),
     val discovering: Boolean = false,
-    val discoveryError: String? = null,
+    val discoveryError: UiText? = null,
 ) {
     val connected: Boolean get() = ledCount > 0 && infoError == null
 }
@@ -114,9 +119,9 @@ data class ScanState(
     val points: List<LedPoint?> = emptyList(),
     /** Seitenverhältnis (Breite / Höhe) des Kamerabilds, auf das sich [points] beziehen. */
     val aspectRatio: Float = 1f,
-    val connectionError: String? = null,
+    val connectionError: UiText? = null,
     val retryInSeconds: Int = 0,
-    val info: String? = null,
+    val info: UiText? = null,
 ) {
     val active: Boolean
         get() = phase == ScanPhase.PREPARING || phase == ScanPhase.RUNNING ||
@@ -190,7 +195,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _uploading = MutableStateFlow(false)
     val uploading: StateFlow<Boolean> = _uploading.asStateFlow()
 
-    private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 8)
+    private val _messages = MutableSharedFlow<UiText>(extraBufferCapacity = 8)
     val messages = _messages.asSharedFlow()
 
     /** Controller erfolgreich verbunden → Setup darf zur Kamera-Seite wechseln. */
@@ -285,9 +290,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _tab.value = tab
     }
 
-    private fun message(text: String) {
+    private fun message(text: UiText) {
         _messages.tryEmit(text)
     }
+
+    private fun message(@StringRes id: Int, vararg args: Any) = message(uiText(id, *args))
+
+    private fun addressError(e: IllegalArgumentException): UiText =
+        e.toUiText(fallback = uiText(R.string.error_invalid_address))
 
     // ---------------------------------------------------------------------------------------
     // Setup: Discovery & Geräte-Info
@@ -301,7 +311,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             withTimeoutOrNull(DISCOVERY_DURATION_MS) {
                 discovery.discover()
                     .catch { e ->
-                        _setup.update { it.copy(discoveryError = e.message ?: "mDNS-Suche fehlgeschlagen") }
+                        _setup.update { it.copy(discoveryError = e.toUiText(fallback = uiText(R.string.error_discovery_failed))) }
                     }
                     .collect { devices -> _setup.update { it.copy(discovered = devices) } }
             }
@@ -327,7 +337,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun loadDeviceInfo() {
         val host = _setup.value.host
         if (host.isBlank()) {
-            _setup.update { it.copy(infoError = "Bitte eine IP-Adresse eingeben") }
+            _setup.update { it.copy(infoError = uiText(R.string.error_enter_address)) }
             return
         }
         persistSettings()
@@ -349,16 +359,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     )
                 }
                 if (_grid.value.width * _grid.value.height < ledCount) {
-                    message("Hinweis: Das Raster hat weniger Zellen als LEDs – bitte vergrößern.")
+                    message(R.string.msg_grid_too_small)
                 }
                 selectMapTestTarget(host)
                 if (_setup.value.connected) _connectedEvents.tryEmit(Unit)
             } catch (e: IOException) {
                 _setup.update {
-                    it.copy(infoLoading = false, infoError = "Keine Verbindung: ${e.message ?: e.javaClass.simpleName}")
+                    it.copy(infoLoading = false, infoError = uiText(R.string.error_no_connection, e.toUiText()))
                 }
             } catch (e: IllegalArgumentException) {
-                _setup.update { it.copy(infoLoading = false, infoError = e.message ?: "Ungültige Adresse") }
+                _setup.update { it.copy(infoLoading = false, infoError = addressError(e)) }
             }
         }
     }
@@ -479,7 +489,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (boundCamera == null) {
             if (calibrationJob?.isActive == true) {
                 calibrationJob?.cancel()
-                message("Kalibrierung abgebrochen – Kamera wurde geschlossen")
+                message(R.string.msg_calibration_camera_closed)
             }
             _exposureRange.value = null
             analyzer.clearLatest()
@@ -525,7 +535,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         } catch (e: CameraControl.OperationCanceledException) {
             // Durch eine neuere Anfrage ersetzt oder Kamera gelöst – kein Fehler.
         } catch (e: Exception) {
-            message("Belichtung konnte nicht ${if (locked) "gesperrt" else "entsperrt"} werden")
+            message(if (locked) R.string.msg_exposure_lock_failed else R.string.msg_exposure_unlock_failed)
         }
     }
 
@@ -556,7 +566,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (_calibrating.value || _scan.value.active) return
         val cam = camera
         if (cam == null) {
-            message("Kamera ist nicht aktiv")
+            message(R.string.msg_camera_inactive)
             return
         }
         val s = _setup.value
@@ -583,7 +593,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 while (true) {
                     settleAndLockExposure(cam)
                     ambient = measureAmbient() ?: run {
-                        message("Keine Kamerabilder erhalten – Kalibrierung abgebrochen")
+                        message(R.string.msg_calibration_no_frames)
                         return@launch
                     }
                     peak = if (host != null && s.ledCount > 0) probeLedPeak(host, s.ledCount) else null
@@ -610,20 +620,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 message(
                     when {
                         ledPeak != null && ledPeak < ambient + 20 ->
-                            "LEDs kaum heller als die Umgebung (LED $ledPeak, Umgebung $ambient). " +
-                                "Raum weiter abdunkeln oder näher heran."
+                            uiText(R.string.msg_calibration_leds_dim, ledPeak, ambient)
                         ambient + 25 > 254 ->
-                            "Umgebung trotz kürzester Belichtung sehr hell ($ambient) – Lichtquelle aus dem Bild nehmen"
+                            uiText(R.string.msg_calibration_too_bright, ambient)
                         ledPeak != null ->
-                            "Kalibriert: Umgebung $ambient, LED $ledPeak → Schwellenwert $threshold ($exposureText)"
+                            uiText(R.string.msg_calibrated_with_led, ambient, ledPeak, threshold, exposureText)
                         else ->
-                            "Kalibriert: Umgebung $ambient → Schwellenwert $threshold ($exposureText)"
+                            uiText(R.string.msg_calibrated, ambient, threshold, exposureText)
                     }
                 )
             } catch (e: IOException) {
-                message("WLED nicht erreichbar: ${e.message}")
+                message(R.string.error_wled_unreachable, e.toUiText())
             } catch (e: IllegalArgumentException) {
-                message(e.message ?: "Ungültige Adresse")
+                message(addressError(e))
             } finally {
                 if (!completed) restoreExposure(before)
                 _calibrating.value = false
@@ -689,10 +698,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         return true
     }
 
-    private fun exposureLabel(): String {
-        if (useManualExposure()) return "Belichtung ${formatExposure(_detection.value.exposureUs)}"
-        val ev = _exposureRange.value ?: return "Automatik"
-        return String.format(java.util.Locale.GERMANY, "Belichtung %+.1f EV", _detection.value.exposureIndex * ev.stepEv)
+    private fun exposureLabel(): UiText {
+        if (useManualExposure()) return uiText(R.string.exposure_time, formatExposure(_detection.value.exposureUs))
+        val ev = _exposureRange.value ?: return uiText(R.string.exposure_auto)
+        return uiText(R.string.exposure_ev, _detection.value.exposureIndex * ev.stepEv)
     }
 
     // ---------------------------------------------------------------------------------------
@@ -701,27 +710,27 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun startScan(resume: Boolean = false) {
         if (_calibrating.value) {
-            message("Bitte warten, bis die Kalibrierung fertig ist")
+            message(R.string.msg_wait_calibration)
             return
         }
         if (_uploading.value) {
-            message("Bitte warten, bis der Upload fertig ist")
+            message(R.string.msg_wait_upload)
             return
         }
         val s = _setup.value
         if (s.host.isBlank() || s.ledCount <= 0) {
-            message("Zuerst im Setup mit einem WLED-Controller verbinden")
+            message(R.string.msg_connect_first)
             _tab.value = AppTab.SETUP
             return
         }
         if (camera == null) {
-            message("Kamera ist nicht aktiv")
+            message(R.string.msg_camera_inactive)
             return
         }
         try {
             WledRepository.baseUrl(s.host)
         } catch (e: IllegalArgumentException) {
-            message(e.message ?: "Ungültige Adresse")
+            message(addressError(e))
             return
         }
         persistSettings()
@@ -806,7 +815,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         withConnectionRecovery(startIndex) {
             // 2D-Matrix aus und ledmap ab, sonst würde WLED die Indizes beim Scan umrechnen.
             val addressing = repository.ensurePhysicalAddressing(host)
-            if (addressing.switchedToStrip) message("WLED für den Scan auf 1D (Strip) umgestellt")
+            if (addressing.switchedToStrip) message(R.string.msg_switched_to_strip)
             repository.prepareForScan(host, ledCount, maxSegments, addressing.matrix)
         }
 
@@ -844,7 +853,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 Measurement.NoFrames -> {
                     // Kamera liefert keine Bilder (z. B. Screen verlassen) → pausieren, LED wiederholen.
                     paused.value = true
-                    _scan.update { it.copy(phase = ScanPhase.PAUSED, info = "Keine Kamerabilder – Scan pausiert") }
+                    _scan.update { it.copy(phase = ScanPhase.PAUSED, info = uiText(R.string.scan_info_no_frames)) }
                     continue
                 }
                 Measurement.NotFound -> {
@@ -885,9 +894,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (suggestion != null) {
             _grid.update { it.copy(width = suggestion.first, height = suggestion.second) }
             persistSettings()
-            message("Scan abgeschlossen: $detected von $ledCount LEDs erfasst · Raster ${suggestion.first} x ${suggestion.second}")
+            message(R.string.msg_scan_finished_grid, detected, ledCount, suggestion.first, suggestion.second)
         } else {
-            message("Scan abgeschlossen: $detected von $ledCount LEDs erfasst")
+            message(R.string.msg_scan_finished, detected, ledCount)
         }
         _tab.value = AppTab.GRID
     }
@@ -906,7 +915,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             it.copy(
                 phase = ScanPhase.WAITING_MANUAL,
                 currentIndex = index,
-                info = "LED $index nicht erkannt – tippe auf ihre Position im Bild",
+                info = uiText(R.string.scan_info_not_detected, index),
             )
         }
         return try {
@@ -943,7 +952,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 val result = block()
                 if (_scan.value.phase == ScanPhase.CONNECTION_LOST) {
                     _scan.update { it.copy(phase = ScanPhase.RUNNING, connectionError = null, retryInSeconds = 0) }
-                    message("Verbindung wiederhergestellt – weiter bei LED $index")
+                    message(R.string.msg_connection_restored, index)
                 }
                 return result
             } catch (e: IOException) {
@@ -953,7 +962,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     it.copy(
                         phase = ScanPhase.CONNECTION_LOST,
                         currentIndex = index,
-                        connectionError = e.message ?: e.javaClass.simpleName,
+                        connectionError = e.toUiText(),
                         retryInSeconds = waitSeconds,
                     )
                 }
@@ -1022,7 +1031,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun applySuggestedGridSize() {
         val suggestion = gridSuggestion.value
         if (suggestion == null) {
-            message("Zu wenige Punkte für einen Vorschlag")
+            message(R.string.msg_too_few_points)
             return
         }
         _grid.update { it.copy(width = suggestion.first, height = suggestion.second) }
@@ -1048,23 +1057,23 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val result = mapResult.value
         val s = _setup.value
         if (result == null) {
-            message("Noch keine Messdaten vorhanden")
+            message(R.string.msg_no_data)
             return
         }
         if (s.host.isBlank() || s.ledCount <= 0) {
-            message("Nicht mit WLED verbunden")
+            message(R.string.msg_not_connected)
             return
         }
         if (_scan.value.active) {
-            message("Während eines Scans nicht möglich")
+            message(R.string.msg_not_during_scan)
             return
         }
         if (_calibrating.value) {
-            message("Während der Kalibrierung nicht möglich")
+            message(R.string.msg_not_during_calibration)
             return
         }
         if (_uploading.value) {
-            message("Bitte warten, bis der Upload fertig ist")
+            message(R.string.msg_wait_upload)
             return
         }
         val previousTest = detachMapTest()
@@ -1074,10 +1083,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 previousTest?.cancelAndJoin()
                 runMapTest(s.host, s.ledCount, s.maxSegments, result, pattern)
             } catch (e: IOException) {
-                message("Map-Test abgebrochen: ${e.message}")
+                message(R.string.msg_map_test_aborted, e.toUiText())
                 _mapTest.update { it.copy(running = false, pattern = null, highlightRow = null, highlightCol = null) }
             } catch (e: IllegalArgumentException) {
-                message(e.message ?: "Ungültige Adresse")
+                message(addressError(e))
                 _mapTest.update { it.copy(running = false, pattern = null, highlightRow = null, highlightCol = null) }
             }
         }
@@ -1111,9 +1120,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             try {
                 repository.allOff(s.host, total)
             } catch (e: IOException) {
-                message("LEDs konnten nicht ausgeschaltet werden: ${e.message}")
+                message(R.string.msg_all_off_failed, e.toUiText())
             } catch (e: IllegalArgumentException) {
-                message(e.message ?: "Ungültige Adresse")
+                message(addressError(e))
             }
         }
     }
@@ -1154,7 +1163,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (target == MapTestTarget.LEDMAP) {
             // WLED nimmt die Maße aus der ledmap.json – ein inzwischen geändertes Raster würde falsch angezeigt.
             if (!isUploaded(host, result)) {
-                throw WledException("Auf WLED liegt keine ledmap.json zum aktuellen Raster – bitte zuerst hochladen")
+                throw WledException(uiText(R.string.error_ledmap_not_uploaded))
             }
             // 2D-Matrix passend zur ledmap einrichten (lädt die ledmap.json auf dem Controller neu).
             val matrix = repository.applyMatrix(host, width, height, maxSegments)
@@ -1209,17 +1218,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val result = mapResult.value
         val host = _setup.value.host
         if (result == null) {
-            message("Noch keine Messdaten vorhanden")
+            message(R.string.msg_no_data)
             return
         }
         if (host.isBlank()) {
-            message("Keine WLED-Adresse gesetzt")
+            message(R.string.msg_no_address)
             return
         }
         if (_uploading.value) return
         // Der Upload schaltet WLED auf 2D um – ein laufender Scan würde danach falsche LEDs ansteuern.
         if (_scan.value.active || _calibrating.value) {
-            message("Während Scan oder Kalibrierung nicht möglich")
+            message(R.string.msg_not_during_scan_or_calibration)
             return
         }
         val maxCells = _setup.value.maxMapCells
@@ -1239,18 +1248,24 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 message(
                     when {
                         matrixOk && result.map.size > maxCells ->
-                            "ledmap.json hochgeladen, aber ${result.map.size} Zellen sind für WLED 0.15 zu viel " +
-                                "(max. ca. $maxCells): Ein Teil der LEDs kann dunkel bleiben. Bitte Raster verkleinern."
-                        matrixOk -> "ledmap.json hochgeladen und 2D-Matrix ${result.width} x ${result.height} in WLED eingestellt" +
-                            if (_grid.value.rebootAfterUpload) " – WLED startet neu" else ""
-                        else -> "ledmap.json hochgeladen, aber WLED meldet keine passende 2D-Matrix " +
-                            "(${matrix?.w ?: 0} x ${matrix?.h ?: 0}). ${matrixHint(result.width, result.height)}"
+                            uiText(R.string.msg_uploaded_too_large, result.map.size, maxCells)
+                        matrixOk -> uiText(
+                            if (_grid.value.rebootAfterUpload) R.string.msg_uploaded_rebooting else R.string.msg_uploaded,
+                            result.width,
+                            result.height,
+                        )
+                        else -> uiText(
+                            R.string.msg_uploaded_no_matrix,
+                            matrix?.w ?: 0,
+                            matrix?.h ?: 0,
+                            matrixHint(result.width, result.height),
+                        )
                     }
                 )
             } catch (e: IOException) {
-                message("Upload fehlgeschlagen: ${e.message}")
+                message(R.string.msg_upload_failed, e.toUiText())
             } catch (e: IllegalArgumentException) {
-                message(e.message ?: "Ungültige Adresse")
+                message(addressError(e))
             } finally {
                 _uploading.value = false
             }
@@ -1264,9 +1279,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             try {
                 repository.allOff(s.host, addressableCount(_mapTest.value.target))
             } catch (e: IOException) {
-                message("WLED nicht erreichbar: ${e.message}")
+                message(R.string.error_wled_unreachable, e.toUiText())
             } catch (e: IllegalArgumentException) {
-                message(e.message ?: "Ungültige Adresse")
+                message(addressError(e))
             }
         }
     }
@@ -1277,10 +1292,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val ok = withContext(Dispatchers.IO) {
                 runCatching {
                     contentResolver.openOutputStream(uri, "wt")?.use { it.write(json.toByteArray(Charsets.UTF_8)) }
-                        ?: error("Datei konnte nicht geöffnet werden")
+                        ?: error("Could not open file")
                 }.isSuccess
             }
-            message(if (ok) "ledmap.json gespeichert" else "Speichern fehlgeschlagen")
+            message(if (ok) R.string.msg_saved else R.string.msg_save_failed)
         }
     }
 
@@ -1307,11 +1322,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         private const val COLUMN_TEST_COLOR = 0x00E5FF
 
         /** Hinweis: WLED wertet die ledmap nur bei eingerichteter 2D-Matrix als Raster aus. */
-        fun matrixHint(width: Int, height: Int): String = if (width < 2 || height < 2) {
-            "WLED braucht für 2D mindestens 2 x 2 Zellen – bitte das Raster vergrößern."
+        fun matrixHint(width: Int, height: Int): UiText = if (width < 2 || height < 2) {
+            uiText(R.string.matrix_hint_too_small)
         } else {
-            "Bitte in WLED unter Einstellungen → 2D eine Matrix mit $width x $height einstellen " +
-                "(evtl. ist ein Einstellungs-PIN gesetzt oder die Firmware ohne 2D gebaut)."
+            uiText(R.string.matrix_hint_configure, width, height)
         }
 
         /** Belichtungszeit als Kehrwert, z. B. 2000 µs → "1/500 s". */

@@ -1,5 +1,6 @@
 package com.wledmapper.app.ui.screens
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -41,9 +42,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.wledmapper.app.R
+import com.wledmapper.app.text.asString
 import com.wledmapper.app.ui.AppTab
 import com.wledmapper.app.ui.MainViewModel
 import com.wledmapper.app.ui.ScanPhase
@@ -111,7 +115,7 @@ fun ScanScreen(
                     onRetry = viewModel::retryCurrentLed,
                 )
             }
-            scan.info?.takeIf { !waitingForTap }?.let { InfoChip(it) }
+            scan.info?.takeIf { !waitingForTap }?.let { InfoChip(it.asString()) }
         }
 
         // ----------------------------------------------------------- Steuerung
@@ -143,19 +147,19 @@ private fun ProgressHeader(scan: ScanState, ledCount: Int, showMask: Boolean, on
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(
-                        text = "LED ${scan.currentIndex.coerceAtMost(total)} / $total",
+                        text = stringResource(R.string.scan_progress, scan.currentIndex.coerceAtMost(total), total),
                         color = Color.White,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                     )
                     Text(
-                        text = "${phaseLabel(scan.phase)} · ${scan.detectedCount} erfasst",
+                        text = stringResource(R.string.scan_status, stringResource(phaseLabel(scan.phase)), scan.detectedCount),
                         color = Color.White.copy(alpha = 0.8f),
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }
                 TextButton(onClick = onToggleMask) {
-                    Text(if (showMask) "Maske aus" else "Maske an", color = Color.White)
+                    Text(stringResource(if (showMask) R.string.scan_mask_off else R.string.scan_mask_on), color = Color.White)
                 }
             }
             Spacer(Modifier.height(8.dp))
@@ -175,19 +179,20 @@ private fun ConnectionBanner(scan: ScanState, onRetry: () -> Unit) {
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 Text(
-                    "Verbindung zu WLED verloren",
+                    stringResource(R.string.scan_connection_lost),
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onErrorContainer,
                 )
                 Text(
-                    "Fortsetzung bei LED ${scan.currentIndex}. Neuer Versuch in ${scan.retryInSeconds} s" +
-                        (scan.connectionError?.let { " ($it)" } ?: ""),
+                    scan.connectionError?.let {
+                        stringResource(R.string.scan_retry_info_error, scan.currentIndex, scan.retryInSeconds, it.asString())
+                    } ?: stringResource(R.string.scan_retry_info, scan.currentIndex, scan.retryInSeconds),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onErrorContainer,
                 )
             }
             IconButton(onClick = onRetry) {
-                Icon(Icons.Filled.Refresh, "Jetzt erneut versuchen", tint = MaterialTheme.colorScheme.onErrorContainer)
+                Icon(Icons.Filled.Refresh, stringResource(R.string.scan_retry_now), tint = MaterialTheme.colorScheme.onErrorContainer)
             }
         }
     }
@@ -201,16 +206,16 @@ private fun ManualPlacementBanner(index: Int, onSkip: () -> Unit, onRetry: () ->
                 Icon(Icons.Filled.TouchApp, null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
                 Spacer(Modifier.width(10.dp))
                 Text(
-                    "LED $index wurde nicht erkannt. Tippe im Bild auf ihre Position.",
+                    stringResource(R.string.scan_manual_hint, index),
                     color = MaterialTheme.colorScheme.onSecondaryContainer,
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
             Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
-                TextButton(onClick = onRetry) { Text("Erneut messen") }
+                TextButton(onClick = onRetry) { Text(stringResource(R.string.scan_measure_again)) }
                 TextButton(onClick = onSkip) {
                     Icon(Icons.Filled.SkipNext, null)
-                    Text("Überspringen")
+                    Text(stringResource(R.string.scan_skip))
                 }
             }
         }
@@ -256,16 +261,16 @@ private fun ScanControls(
             when (scan.phase) {
                 ScanPhase.IDLE, ScanPhase.FINISHED -> {
                     if (!canStart) {
-                        OutlinedButton(onClick = onGoToSetup) { Text("Zum Setup", color = Color.White) }
+                        OutlinedButton(onClick = onGoToSetup) { Text(stringResource(R.string.scan_go_to_setup), color = Color.White) }
                     } else {
                         Button(onClick = onStart) {
                             Icon(Icons.Filled.PlayArrow, null)
                             Spacer(Modifier.width(4.dp))
-                            Text(if (scan.phase == ScanPhase.FINISHED) "Neu scannen" else "Scan starten")
+                            Text(stringResource(if (scan.phase == ScanPhase.FINISHED) R.string.scan_again else R.string.scan_start))
                         }
                         if (scan.resumable) {
                             FilledTonalButton(onClick = onResumeSaved) {
-                                Text("Ab LED ${scan.currentIndex}")
+                                Text(stringResource(R.string.scan_from_led, scan.currentIndex))
                             }
                         }
                     }
@@ -273,14 +278,14 @@ private fun ScanControls(
                         FilledTonalButton(onClick = onGoToGrid) {
                             Icon(Icons.Filled.GridOn, null)
                             Spacer(Modifier.width(4.dp))
-                            Text("Grid")
+                            Text(stringResource(R.string.scan_grid))
                         }
                     }
                 }
 
                 ScanPhase.PREPARING -> {
                     CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
-                    Text("Bereite WLED vor …", color = Color.White)
+                    Text(stringResource(R.string.scan_preparing_wled), color = Color.White)
                     StopButton(onStop)
                 }
 
@@ -288,7 +293,7 @@ private fun ScanControls(
                     FilledTonalButton(onClick = onPause) {
                         Icon(Icons.Filled.Pause, null)
                         Spacer(Modifier.width(4.dp))
-                        Text("Pause")
+                        Text(stringResource(R.string.scan_pause))
                     }
                     StopButton(onStop)
                 }
@@ -297,7 +302,7 @@ private fun ScanControls(
                     Button(onClick = onResume) {
                         Icon(Icons.Filled.PlayArrow, null)
                         Spacer(Modifier.width(4.dp))
-                        Text("Fortsetzen")
+                        Text(stringResource(R.string.scan_resume))
                     }
                     StopButton(onStop)
                 }
@@ -317,16 +322,17 @@ private fun StopButton(onStop: () -> Unit) {
     ) {
         Icon(Icons.Filled.Stop, null)
         Spacer(Modifier.width(4.dp))
-        Text("Stopp")
+        Text(stringResource(R.string.scan_stop))
     }
 }
 
-private fun phaseLabel(phase: ScanPhase): String = when (phase) {
-    ScanPhase.IDLE -> "Bereit"
-    ScanPhase.PREPARING -> "Vorbereitung"
-    ScanPhase.RUNNING -> "Scan läuft"
-    ScanPhase.PAUSED -> "Pausiert"
-    ScanPhase.WAITING_MANUAL -> "Warte auf Platzierung"
-    ScanPhase.CONNECTION_LOST -> "Verbindung verloren"
-    ScanPhase.FINISHED -> "Fertig"
+@StringRes
+private fun phaseLabel(phase: ScanPhase): Int = when (phase) {
+    ScanPhase.IDLE -> R.string.phase_idle
+    ScanPhase.PREPARING -> R.string.phase_preparing
+    ScanPhase.RUNNING -> R.string.phase_running
+    ScanPhase.PAUSED -> R.string.phase_paused
+    ScanPhase.WAITING_MANUAL -> R.string.phase_waiting_manual
+    ScanPhase.CONNECTION_LOST -> R.string.phase_connection_lost
+    ScanPhase.FINISHED -> R.string.phase_finished
 }

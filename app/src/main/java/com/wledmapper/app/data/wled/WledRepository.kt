@@ -1,6 +1,10 @@
 package com.wledmapper.app.data.wled
 
+import com.wledmapper.app.R
 import com.wledmapper.app.domain.mapping.LedMapConverter
+import com.wledmapper.app.text.HasUiText
+import com.wledmapper.app.text.UiText
+import com.wledmapper.app.text.uiText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -34,10 +38,15 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
 /** Fehler bei der Kommunikation mit dem WLED-Controller. */
-open class WledException(message: String, cause: Throwable? = null) : IOException(message, cause)
+open class WledException(override val uiText: UiText, cause: Throwable? = null) :
+    IOException(uiText.toString(), cause), HasUiText
+
+/** The entered controller address is missing or malformed. */
+class InvalidAddressException(override val uiText: UiText) :
+    IllegalArgumentException(uiText.toString()), HasUiText
 
 /** WLED hat mit einem HTTP-Fehlercode geantwortet. */
-class WledHttpException(val code: Int, path: String) : WledException("HTTP $code von $path")
+class WledHttpException(val code: Int, path: String) : WledException(uiText(R.string.error_http, code, path))
 
 /**
  * Ergebnis von [WledRepository.ensurePhysicalAddressing]: ob WLED auf 1D umgestellt wurde und welche
@@ -74,9 +83,9 @@ class WledRepository(
         return try {
             json.decodeFromString(WledInfo.serializer(), body)
         } catch (e: SerializationException) {
-            throw WledException("Unerwartete Antwort von /json/info", e)
+            throw WledException(uiText(R.string.error_unexpected_response), e)
         } catch (e: IllegalArgumentException) {
-            throw WledException("Unerwartete Antwort von /json/info", e)
+            throw WledException(uiText(R.string.error_unexpected_response), e)
         }
     }
 
@@ -116,7 +125,7 @@ class WledRepository(
                 when {
                     response.isSuccessful -> response.body?.string().orEmpty()
                     response.code == 404 -> null
-                    else -> throw WledException("HTTP ${response.code} von ${request.url.encodedPath}")
+                    else -> throw WledHttpException(response.code, request.url.encodedPath)
                 }
             }
         } ?: return null
@@ -412,7 +421,7 @@ class WledRepository(
             execute(client, request)
         } catch (e: WledHttpException) {
             if (e.code != 401) throw e
-            throw WledException("WLED-Einstellungen sind per PIN gesperrt – bitte in WLED entsperren", e)
+            throw WledException(uiText(R.string.error_settings_locked), e)
         }
     }
 
@@ -458,7 +467,7 @@ class WledRepository(
                 if (attempt < attempts - 1) delay(RETRY_DELAY_MS)
             }
         }
-        throw lastError ?: WledException("Unbekannter Netzwerkfehler")
+        throw lastError ?: WledException(uiText(R.string.error_unknown_network))
     }
 
     private suspend fun execute(httpClient: OkHttpClient, request: Request): String =
@@ -511,9 +520,11 @@ class WledRepository(
                 .removePrefix("http://")
                 .removePrefix("https://")
                 .trimEnd('/')
-            require(cleaned.isNotEmpty()) { "Keine IP-Adresse angegeben" }
+            if (cleaned.isEmpty()) throw InvalidAddressException(uiText(R.string.error_no_address))
             val url = "http://$cleaned"
-            require(url.toHttpUrlOrNull() != null) { "Ungültige Adresse: $cleaned" }
+            if (url.toHttpUrlOrNull() == null) {
+                throw InvalidAddressException(uiText(R.string.error_invalid_address_value, cleaned))
+            }
             return url
         }
 

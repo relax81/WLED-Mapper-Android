@@ -66,6 +66,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
@@ -74,6 +76,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.wledmapper.app.R
 import com.wledmapper.app.domain.mapping.LedMapConverter
 import com.wledmapper.app.domain.mapping.LedMapResult
 import com.wledmapper.app.domain.mapping.TestGradient
@@ -154,8 +157,12 @@ fun GridScreen(
                 val led = current.map.getOrNull(cell) ?: -1
                 val col = cell % current.width
                 val row = cell / current.width
-                if (led >= 0) "Zelle ($col, $row) → LED $led" else "Zelle ($col, $row) ist leer (-1)"
-            } ?: "${current.width} x ${current.height} · Farbe: unten rot → oben violett · Zelle antippen für Details"
+                if (led >= 0) {
+                    stringResource(R.string.grid_cell_led, col, row, led)
+                } else {
+                    stringResource(R.string.grid_cell_empty, col, row)
+                }
+            } ?: stringResource(R.string.grid_summary, current.width, current.height)
             Text(info, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
 
@@ -164,12 +171,12 @@ fun GridScreen(
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp),
         ) {
-            listOf("Raster", "Testen", "Export").forEachIndexed { index, label ->
+            listOf(R.string.grid_page_grid, R.string.grid_page_test, R.string.grid_page_export).forEachIndexed { index, label ->
                 SegmentedButton(
                     selected = page == index,
                     onClick = { page = index },
                     shape = SegmentedButtonDefaults.itemShape(index = index, count = 3),
-                ) { Text(label) }
+                ) { Text(stringResource(label)) }
             }
         }
 
@@ -203,7 +210,7 @@ private fun GridSizePage(viewModel: MainViewModel) {
         val isApplied = grid.width == w && grid.height == h
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                text = if (isApplied) "Empfohlene Größe $w x $h ist aktiv" else "Empfohlen: $w x $h (aus dem LED-Abstand)",
+                text = stringResource(if (isApplied) R.string.grid_suggestion_active else R.string.grid_suggestion, w, h),
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.weight(1f),
             )
@@ -211,31 +218,31 @@ private fun GridSizePage(viewModel: MainViewModel) {
                 FilledTonalButton(onClick = viewModel::applySuggestedGridSize) {
                     Icon(Icons.Filled.AutoFixHigh, null)
                     Spacer(Modifier.width(6.dp))
-                    Text("Übernehmen")
+                    Text(stringResource(R.string.grid_apply))
                 }
             }
         }
     }
-    DimensionStepper(label = "Width", value = grid.width, onChange = viewModel::setGridWidth)
-    DimensionStepper(label = "Height", value = grid.height, onChange = viewModel::setGridHeight)
+    DimensionStepper(label = stringResource(R.string.grid_width), value = grid.width, onChange = viewModel::setGridWidth)
+    DimensionStepper(label = stringResource(R.string.grid_height), value = grid.height, onChange = viewModel::setGridHeight)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        FlipButton("X spiegeln", Icons.Filled.SwapHoriz, grid.flipX, { viewModel.setFlipX(!grid.flipX) }, Modifier.weight(1f))
-        FlipButton("Y spiegeln", Icons.Filled.SwapVert, grid.flipY, { viewModel.setFlipY(!grid.flipY) }, Modifier.weight(1f))
+        FlipButton(stringResource(R.string.grid_flip_x), Icons.Filled.SwapHoriz, grid.flipX, { viewModel.setFlipX(!grid.flipX) }, Modifier.weight(1f))
+        FlipButton(stringResource(R.string.grid_flip_y), Icons.Filled.SwapVert, grid.flipY, { viewModel.setFlipY(!grid.flipY) }, Modifier.weight(1f))
     }
     if (grid.width * grid.height < scan.detectedCount) {
-        WarningText("Das Raster hat weniger Zellen (${grid.width * grid.height}) als erfasste LEDs (${scan.detectedCount}).")
+        WarningText(stringResource(R.string.grid_warning_too_small, grid.width * grid.height, scan.detectedCount))
     }
     if (grid.width * grid.height > setup.maxMapCells) {
-        WarningText(
-            "${grid.width * grid.height} Zellen sind für WLED 0.15 zu viel (max. ca. ${setup.maxMapCells}) – " +
-                "ein Teil der LEDs kann nach dem Upload dunkel bleiben."
-        )
+        WarningText(stringResource(R.string.grid_warning_too_large, grid.width * grid.height, setup.maxMapCells))
     }
     result?.takeIf { it.farMovedLeds.isNotEmpty() }?.let {
         WarningText(
-            "${it.farMovedLeds.size} LEDs mussten mehr als eine Zelle neben ihre echte Position ausweichen " +
-                "(bis ${"%.1f".format(it.maxDisplacement)} Zellen), weil dort zu viele LEDs auf engem Raum sitzen. " +
-                "Raster vergrößern oder die Empfehlung übernehmen."
+            pluralStringResource(
+                R.plurals.grid_warning_far_moved,
+                it.farMovedLeds.size,
+                it.farMovedLeds.size,
+                it.maxDisplacement,
+            )
         )
     }
 }
@@ -270,8 +277,7 @@ private fun MapTestPage(viewModel: MainViewModel) {
     val result by viewModel.mapResult.collectAsStateWithLifecycle()
 
     Text(
-        "Lässt ein Lauflicht über die echten LEDs laufen. Die gleiche Zeile bzw. Spalte wird oben im " +
-            "Raster weiß umrandet – stimmt beides überein, passt die Map.",
+        stringResource(R.string.test_intro),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
@@ -280,28 +286,24 @@ private fun MapTestPage(viewModel: MainViewModel) {
             selected = mapTest.target == MapTestTarget.PHYSICAL,
             onClick = { viewModel.setMapTestTarget(MapTestTarget.PHYSICAL) },
             shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
-        ) { Text("Vor dem Upload") }
+        ) { Text(stringResource(R.string.test_target_physical)) }
         SegmentedButton(
             selected = mapTest.target == MapTestTarget.LEDMAP,
             onClick = { viewModel.setMapTestTarget(MapTestTarget.LEDMAP) },
             shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
-        ) { Text("ledmap auf WLED") }
+        ) { Text(stringResource(R.string.test_target_ledmap)) }
     }
     Text(
-        if (mapTest.target == MapTestTarget.PHYSICAL) {
-            "Die App rechnet die Rasterzellen selbst in LED-Nummern um. WLED wird dafür auf 1D ohne ledmap " +
-                "umgestellt – danach erneut hochladen oder „ledmap auf WLED“ testen, um die 2D-Matrix wieder einzuschalten."
-        } else {
-            "Die App sendet Rasterzellen, WLED übersetzt sie über die hochgeladene ledmap.json. So prüfst du die Datei auf dem Controller."
-        },
+        stringResource(
+            if (mapTest.target == MapTestTarget.PHYSICAL) R.string.test_physical_hint else R.string.test_ledmap_hint
+        ),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     if (mapTest.target == MapTestTarget.LEDMAP) {
         result?.let {
             Text(
-                "Beim Start stellt die App in WLED die 2D-Matrix ${it.width} x ${it.height} ein und legt " +
-                    "Segment 0 über das ganze Raster.",
+                stringResource(R.string.test_matrix_hint, it.width, it.height),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -309,19 +311,19 @@ private fun MapTestPage(viewModel: MainViewModel) {
     }
 
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        TestPatternButton("Zeilen ↑", mapTest.pattern == MapTestPattern.ROWS, setup.connected, Modifier.weight(1f)) {
+        TestPatternButton(stringResource(R.string.test_rows), mapTest.pattern == MapTestPattern.ROWS, setup.connected, Modifier.weight(1f)) {
             viewModel.startMapTest(MapTestPattern.ROWS)
         }
-        TestPatternButton("Spalten →", mapTest.pattern == MapTestPattern.COLUMNS, setup.connected, Modifier.weight(1f)) {
+        TestPatternButton(stringResource(R.string.test_columns), mapTest.pattern == MapTestPattern.COLUMNS, setup.connected, Modifier.weight(1f)) {
             viewModel.startMapTest(MapTestPattern.COLUMNS)
         }
-        TestPatternButton("Verlauf", mapTest.pattern == MapTestPattern.GRADIENT, setup.connected, Modifier.weight(1f)) {
+        TestPatternButton(stringResource(R.string.test_gradient), mapTest.pattern == MapTestPattern.GRADIENT, setup.connected, Modifier.weight(1f)) {
             viewModel.startMapTest(MapTestPattern.GRADIENT)
         }
     }
     LabeledSlider(
-        label = "Tempo",
-        valueText = "${mapTest.stepMs} ms pro Schritt",
+        label = stringResource(R.string.test_speed),
+        valueText = stringResource(R.string.test_ms_per_step, mapTest.stepMs),
         value = mapTest.stepMs.toFloat(),
         range = 100f..1500f,
         steps = 0,
@@ -338,7 +340,7 @@ private fun MapTestPage(viewModel: MainViewModel) {
     ) {
         Icon(Icons.Filled.Stop, null)
         Spacer(Modifier.width(6.dp))
-        Text("Test stoppen & LEDs aus")
+        Text(stringResource(R.string.test_stop))
     }
 }
 
@@ -380,16 +382,16 @@ private fun ExportPage(viewModel: MainViewModel) {
         if (uploading) {
             CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
             Spacer(Modifier.width(8.dp))
-            Text("Lade hoch …")
+            Text(stringResource(R.string.export_uploading))
         } else {
             Icon(Icons.Filled.CloudUpload, null)
             Spacer(Modifier.width(8.dp))
-            Text("Direkt auf WLED hochladen")
+            Text(stringResource(R.string.export_upload))
         }
     }
     SwitchRow(
-        title = "Nach dem Upload neu starten",
-        subtitle = "Damit WLED die neue ledmap.json lädt",
+        title = stringResource(R.string.export_reboot),
+        subtitle = stringResource(R.string.export_reboot_hint),
         checked = grid.rebootAfterUpload,
         onChange = viewModel::setRebootAfterUpload,
     )
@@ -403,7 +405,7 @@ private fun ExportPage(viewModel: MainViewModel) {
         ) {
             Icon(Icons.Filled.Share, null)
             Spacer(Modifier.width(6.dp))
-            Text("JSON teilen")
+            Text(stringResource(R.string.export_share))
         }
         FilledTonalButton(
             onClick = { saveLauncher.launch("ledmap.json") },
@@ -411,11 +413,11 @@ private fun ExportPage(viewModel: MainViewModel) {
         ) {
             Icon(Icons.Filled.Save, null)
             Spacer(Modifier.width(6.dp))
-            Text("Speichern")
+            Text(stringResource(R.string.export_save))
         }
     }
     Text(
-        "Nach dem Upload unter „Testen“ → „ledmap auf WLED“ prüfen, ob die Datei auf dem Controller stimmt.",
+        stringResource(R.string.export_check_hint),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
@@ -424,11 +426,11 @@ private fun ExportPage(viewModel: MainViewModel) {
 @Composable
 private fun StatsRow(result: LedMapResult, total: Int) {
     Row(horizontalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.fillMaxWidth()) {
-        Stat("Platziert", "${result.placedCount}/$total")
-        Stat("Verschoben", result.movedLeds.size.toString())
-        if (result.farMovedLeds.isNotEmpty()) Stat("Weit verschoben", result.farMovedLeds.size.toString())
-        Stat("Ohne Pos.", result.unmappedLeds.size.toString())
-        if (result.droppedLeds.isNotEmpty()) Stat("Kein Platz", result.droppedLeds.size.toString())
+        Stat(stringResource(R.string.grid_stat_placed), "${result.placedCount}/$total")
+        Stat(stringResource(R.string.grid_stat_moved), result.movedLeds.size.toString())
+        if (result.farMovedLeds.isNotEmpty()) Stat(stringResource(R.string.grid_stat_far_moved), result.farMovedLeds.size.toString())
+        Stat(stringResource(R.string.grid_stat_unmapped), result.unmappedLeds.size.toString())
+        if (result.droppedLeds.isNotEmpty()) Stat(stringResource(R.string.grid_stat_dropped), result.droppedLeds.size.toString())
     }
 }
 
@@ -533,7 +535,7 @@ private fun DimensionStepper(label: String, value: Int, onChange: (Int) -> Unit)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
             FilledTonalIconButton(onClick = { onChange(value - 1) }, enabled = value > 1) {
-                Icon(Icons.Filled.Remove, "$label verringern")
+                Icon(Icons.Filled.Remove, stringResource(R.string.grid_decrease, label))
             }
             Text(
                 value.toString(),
@@ -546,7 +548,7 @@ private fun DimensionStepper(label: String, value: Int, onChange: (Int) -> Unit)
                 onClick = { onChange(value + 1) },
                 enabled = value < LedMapConverter.MAX_GRID_SIZE,
             ) {
-                Icon(Icons.Filled.Add, "$label erhöhen")
+                Icon(Icons.Filled.Add, stringResource(R.string.grid_increase, label))
             }
         }
         Slider(
@@ -568,15 +570,15 @@ private fun EmptyGridHint(onGoToScan: () -> Unit, modifier: Modifier = Modifier)
     ) {
         Icon(Icons.Filled.GridOn, null, modifier = Modifier.size(64.dp), tint = MaterialTheme.colorScheme.primary)
         Spacer(Modifier.height(16.dp))
-        Text("Noch keine LED-Positionen", style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.grid_empty_title), style = MaterialTheme.typography.titleMedium)
         Spacer(Modifier.height(8.dp))
         Text(
-            "Führe zuerst einen Scan durch. Danach erscheint hier das 2D-Raster.",
+            stringResource(R.string.grid_empty_text),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(Modifier.height(16.dp))
-        Button(onClick = onGoToScan) { Text("Zum Scan") }
+        Button(onClick = onGoToScan) { Text(stringResource(R.string.grid_go_to_scan)) }
     }
 }
 
@@ -593,5 +595,5 @@ private suspend fun shareJson(context: Context, json: String) {
         putExtra(Intent.EXTRA_SUBJECT, "ledmap.json")
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
-    context.startActivity(Intent.createChooser(intent, "ledmap.json teilen"))
+    context.startActivity(Intent.createChooser(intent, context.getString(R.string.export_share_title)))
 }

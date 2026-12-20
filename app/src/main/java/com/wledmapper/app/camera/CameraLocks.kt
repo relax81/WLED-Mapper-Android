@@ -76,7 +76,7 @@ object CameraLocks {
                         continuation.resumeWithException(e.cause ?: e)
                     } catch (e: CancellationException) {
                         // Nicht als Coroutine-Abbruch weiterreichen, sonst würde der Scan still enden.
-                        continuation.resumeWithException(IllegalStateException("Kamera-Anfrage abgebrochen", e))
+                        continuation.resumeWithException(IllegalStateException("Camera request canceled", e))
                     }
                 },
                 Runnable::run,

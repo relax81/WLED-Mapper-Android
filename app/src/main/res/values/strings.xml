@@ -1,4 +1,195 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Default language: English. Keep values-de/strings.xml in sync. -->
 <resources>
-    <string name="app_name">WLED Mapper</string>
+    <string name="app_name" translatable="false">WLED Mapper</string>
+
+    <!-- Navigation -->
+    <string name="tab_setup">Setup</string>
+    <string name="tab_scan">Scan</string>
+    <string name="tab_grid">Grid &amp; Export</string>
+
+    <!-- Units and formats -->
+    <string name="value_ms" translatable="false">%1$d ms</string>
+    <string name="value_ev" translatable="false">%1$+.1f EV</string>
+    <string name="device_summary" translatable="false">%1$s · WLED %2$s · %3$d LEDs</string>
+
+    <!-- Setup: connection -->
+    <string name="setup_page_connection">1 · Connection</string>
+    <string name="setup_page_connection_done">Connection ✓</string>
+    <string name="setup_page_camera">2 · Camera</string>
+    <string name="setup_controller">WLED controller</string>
+    <string name="setup_searching">Searching the network …</string>
+    <string name="setup_devices_found">Devices found</string>
+    <string name="setup_search_again">Search again</string>
+    <string name="setup_no_devices_yet">No devices found yet</string>
+    <string name="setup_no_devices">No devices found – enter the IP address manually</string>
+    <string name="setup_ip_address">IP address</string>
+    <string name="setup_connect">Connect</string>
+    <string name="setup_led_count">LED count (automatic from /json/info)</string>
+    <string name="setup_next_camera">Next: set up camera</string>
+    <string name="setup_all_off">Turn all LEDs off</string>
+
+    <!-- Setup: camera -->
+    <string name="camera_mask_hint">Red = brighter than the threshold. An LED would be detected there – with the LEDs off, nothing should be red.</string>
+    <string name="camera_levels">Ambient %1$d · Max %2$d · Threshold %3$d</string>
+    <string name="camera_waiting">Waiting for camera …</string>
+    <string name="camera_calibrating">Calibrating …</string>
+    <string name="camera_auto_calibrate">Auto-calibrate</string>
+    <string name="camera_go_to_scan">Go to scan</string>
+    <string name="camera_threshold">Brightness threshold</string>
+    <string name="camera_fixed_exposure">Fixed exposure (recommended)</string>
+    <string name="camera_fixed_exposure_hint">Short exposure time: the image is dark on purpose, only LEDs stay bright.</string>
+    <string name="camera_exposure_time">Exposure time</string>
+    <string name="camera_exposure_compensation">Exposure compensation</string>
+    <string name="camera_less_settings">Fewer settings</string>
+    <string name="camera_more_settings">Advanced settings</string>
+    <string name="camera_pre_capture_delay">Pre-capture delay</string>
+    <string name="camera_frames_per_led">Frames per LED (median)</string>
+    <string name="camera_auto_skip">Auto-skip</string>
+    <string name="camera_auto_skip_hint">Skip undetected LEDs. Off: the scan stops and you tap the LED.</string>
+    <string name="camera_mask_preview">Mask preview</string>
+    <string name="camera_mask_preview_hint">Color areas above the threshold red</string>
+    <string name="camera_permission_needed">Camera access is required</string>
+    <string name="camera_permission_grant">Allow camera</string>
+
+    <!-- Scan -->
+    <string name="scan_progress" translatable="false">LED %1$d / %2$d</string>
+    <string name="scan_status">%1$s · %2$d captured</string>
+    <string name="scan_mask_off">Mask off</string>
+    <string name="scan_mask_on">Mask on</string>
+    <string name="scan_connection_lost">Connection to WLED lost</string>
+    <string name="scan_retry_info">Resuming at LED %1$d. Next attempt in %2$d s</string>
+    <string name="scan_retry_info_error">Resuming at LED %1$d. Next attempt in %2$d s (%3$s)</string>
+    <string name="scan_retry_now">Try again now</string>
+    <string name="scan_manual_hint">LED %1$d was not detected. Tap its position in the image.</string>
+    <string name="scan_measure_again">Measure again</string>
+    <string name="scan_skip">Skip</string>
+    <string name="scan_go_to_setup">Go to setup</string>
+    <string name="scan_again">Scan again</string>
+    <string name="scan_start">Start scan</string>
+    <string name="scan_from_led">From LED %1$d</string>
+    <string name="scan_grid">Grid</string>
+    <string name="scan_preparing_wled">Preparing WLED …</string>
+    <string name="scan_pause">Pause</string>
+    <string name="scan_resume">Resume</string>
+    <string name="scan_stop">Stop</string>
+    <string name="phase_idle">Ready</string>
+    <string name="phase_preparing">Preparing</string>
+    <string name="phase_running">Scanning</string>
+    <string name="phase_paused">Paused</string>
+    <string name="phase_waiting_manual">Waiting for placement</string>
+    <string name="phase_connection_lost">Connection lost</string>
+    <string name="phase_finished">Finished</string>
+    <string name="scan_info_no_frames">No camera images – scan paused</string>
+    <string name="scan_info_not_detected">LED %1$d not detected – tap its position in the image</string>
+
+    <!-- Grid -->
+    <string name="grid_cell_led">Cell (%1$d, %2$d) → LED %3$d</string>
+    <string name="grid_cell_empty">Cell (%1$d, %2$d) is empty (-1)</string>
+    <string name="grid_summary">%1$d x %2$d · Color: bottom red → top violet · Tap a cell for details</string>
+    <string name="grid_page_grid">Grid</string>
+    <string name="grid_page_test">Test</string>
+    <string name="grid_page_export">Export</string>
+    <string name="grid_suggestion_active">Recommended size %1$d x %2$d is active</string>
+    <string name="grid_suggestion">Recommended: %1$d x %2$d (from the LED spacing)</string>
+    <string name="grid_apply">Apply</string>
+    <string name="grid_width">Width</string>
+    <string name="grid_height">Height</string>
+    <string name="grid_decrease">Decrease %1$s</string>
+    <string name="grid_increase">Increase %1$s</string>
+    <string name="grid_flip_x">Flip X</string>
+    <string name="grid_flip_y">Flip Y</string>
+    <string name="grid_warning_too_small">The grid has fewer cells (%1$d) than captured LEDs (%2$d).</string>
+    <string name="grid_warning_too_large">%1$d cells are too many for WLED 0.15 (max. approx. %2$d) – some LEDs may stay dark after the upload.</string>
+    <plurals name="grid_warning_far_moved">
+        <item quantity="one">%1$d LED had to move more than one cell away from its real position (up to %2$.1f cells) because too many LEDs are packed closely there. Enlarge the grid or apply the recommendation.</item>
+        <item quantity="other">%1$d LEDs had to move more than one cell away from their real position (up to %2$.1f cells) because too many LEDs are packed closely there. Enlarge the grid or apply the recommendation.</item>
+    </plurals>
+    <string name="grid_stat_placed">Placed</string>
+    <string name="grid_stat_moved">Moved</string>
+    <string name="grid_stat_far_moved">Moved far</string>
+    <string name="grid_stat_unmapped">No position</string>
+    <string name="grid_stat_dropped">No space</string>
+    <string name="grid_empty_title">No LED positions yet</string>
+    <string name="grid_empty_text">Run a scan first. The 2D grid will then appear here.</string>
+    <string name="grid_go_to_scan">Go to scan</string>
+
+    <!-- Map test -->
+    <string name="test_intro">Runs a chase across the real LEDs. The same row or column is outlined in white in the grid above – if both match, the map is correct.</string>
+    <string name="test_target_physical">Before upload</string>
+    <string name="test_target_ledmap">ledmap on WLED</string>
+    <string name="test_physical_hint">The app converts the grid cells to LED numbers itself. For this, WLED is switched to 1D without a ledmap – afterwards, upload again or test “ledmap on WLED” to turn the 2D matrix back on.</string>
+    <string name="test_ledmap_hint">The app sends grid cells and WLED translates them using the uploaded ledmap.json. This checks the file on the controller.</string>
+    <string name="test_matrix_hint">When started, the app sets the 2D matrix in WLED to %1$d x %2$d and stretches segment 0 over the whole grid.</string>
+    <string name="test_rows">Rows ↑</string>
+    <string name="test_columns">Columns →</string>
+    <string name="test_gradient">Gradient</string>
+    <string name="test_speed">Speed</string>
+    <string name="test_ms_per_step">%1$d ms per step</string>
+    <string name="test_stop">Stop test &amp; LEDs off</string>
+
+    <!-- Export -->
+    <string name="export_uploading">Uploading …</string>
+    <string name="export_upload">Upload directly to WLED</string>
+    <string name="export_reboot">Restart after upload</string>
+    <string name="export_reboot_hint">So that WLED loads the new ledmap.json</string>
+    <string name="export_share">Share JSON</string>
+    <string name="export_save">Save</string>
+    <string name="export_check_hint">After the upload, use “Test” → “ledmap on WLED” to check that the file on the controller is correct.</string>
+    <string name="export_share_title">Share ledmap.json</string>
+
+    <!-- Messages -->
+    <string name="msg_grid_too_small">Note: the grid has fewer cells than LEDs – please enlarge it.</string>
+    <string name="msg_calibration_camera_closed">Calibration canceled – the camera was closed</string>
+    <string name="msg_exposure_lock_failed">Could not lock the exposure</string>
+    <string name="msg_exposure_unlock_failed">Could not unlock the exposure</string>
+    <string name="msg_camera_inactive">The camera is not active</string>
+    <string name="msg_calibration_no_frames">No camera images received – calibration canceled</string>
+    <string name="msg_calibration_leds_dim">LEDs barely brighter than the surroundings (LED %1$d, ambient %2$d). Darken the room further or move closer.</string>
+    <string name="msg_calibration_too_bright">Surroundings very bright despite the shortest exposure (%1$d) – remove the light source from the image</string>
+    <string name="msg_calibrated_with_led">Calibrated: ambient %1$d, LED %2$d → threshold %3$d (%4$s)</string>
+    <string name="msg_calibrated">Calibrated: ambient %1$d → threshold %2$d (%3$s)</string>
+    <string name="exposure_time">exposure %1$s</string>
+    <string name="exposure_ev">exposure %1$+.1f EV</string>
+    <string name="exposure_auto">automatic</string>
+    <string name="msg_wait_calibration">Please wait until the calibration has finished</string>
+    <string name="msg_wait_upload">Please wait until the upload has finished</string>
+    <string name="msg_connect_first">Connect to a WLED controller in Setup first</string>
+    <string name="msg_switched_to_strip">WLED switched to 1D (strip) for the scan</string>
+    <string name="msg_scan_finished_grid">Scan finished: %1$d of %2$d LEDs captured · Grid %3$d x %4$d</string>
+    <string name="msg_scan_finished">Scan finished: %1$d of %2$d LEDs captured</string>
+    <string name="msg_connection_restored">Connection restored – continuing at LED %1$d</string>
+    <string name="msg_too_few_points">Too few points for a suggestion</string>
+    <string name="msg_no_data">No measurement data yet</string>
+    <string name="msg_not_connected">Not connected to WLED</string>
+    <string name="msg_not_during_scan">Not possible during a scan</string>
+    <string name="msg_not_during_calibration">Not possible during calibration</string>
+    <string name="msg_not_during_scan_or_calibration">Not possible during a scan or calibration</string>
+    <string name="msg_map_test_aborted">Map test aborted: %1$s</string>
+    <string name="msg_all_off_failed">Could not turn the LEDs off: %1$s</string>
+    <string name="msg_no_address">No WLED address set</string>
+    <string name="msg_uploaded_too_large">ledmap.json uploaded, but %1$d cells are too many for WLED 0.15 (max. approx. %2$d): some LEDs may stay dark. Please make the grid smaller.</string>
+    <string name="msg_uploaded">ledmap.json uploaded and 2D matrix %1$d x %2$d set in WLED</string>
+    <string name="msg_uploaded_rebooting">ledmap.json uploaded and 2D matrix %1$d x %2$d set in WLED – WLED is restarting</string>
+    <string name="msg_uploaded_no_matrix">ledmap.json uploaded, but WLED does not report a matching 2D matrix (%1$d x %2$d). %3$s</string>
+    <string name="msg_upload_failed">Upload failed: %1$s</string>
+    <string name="msg_saved">ledmap.json saved</string>
+    <string name="msg_save_failed">Saving failed</string>
+    <string name="matrix_hint_too_small">WLED needs at least 2 x 2 cells for 2D – please enlarge the grid.</string>
+    <string name="matrix_hint_configure">Please set a %1$d x %2$d matrix in WLED under Settings → 2D (a settings PIN may be set, or the firmware may have been built without 2D).</string>
+
+    <!-- Errors -->
+    <string name="error_enter_address">Please enter an IP address</string>
+    <string name="error_no_address">No IP address given</string>
+    <string name="error_invalid_address">Invalid address</string>
+    <string name="error_invalid_address_value">Invalid address: %1$s</string>
+    <string name="error_no_connection">No connection: %1$s</string>
+    <string name="error_wled_unreachable">WLED not reachable: %1$s</string>
+    <string name="error_discovery_failed">mDNS search failed</string>
+    <string name="error_discovery_start">Could not start the mDNS search (error %1$d)</string>
+    <string name="error_http">HTTP %1$d from %2$s</string>
+    <string name="error_unexpected_response">Unexpected response from /json/info</string>
+    <string name="error_settings_locked">WLED settings are locked with a PIN – please unlock them in WLED</string>
+    <string name="error_unknown_network">Unknown network error</string>
+    <string name="error_ledmap_not_uploaded">There is no ledmap.json for the current grid on WLED – please upload it first</string>
 </resources>

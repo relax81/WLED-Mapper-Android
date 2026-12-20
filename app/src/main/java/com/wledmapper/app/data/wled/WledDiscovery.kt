@@ -5,6 +5,8 @@ import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import android.os.Build
 import androidx.annotation.RequiresApi
+import com.wledmapper.app.R
+import com.wledmapper.app.text.uiText
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -45,7 +47,7 @@ class WledDiscovery(context: Context) {
             override fun onDiscoveryStopped(serviceType: String) = Unit
 
             override fun onStartDiscoveryFailed(serviceType: String, errorCode: Int) {
-                close(WledException("mDNS-Suche konnte nicht gestartet werden (Fehler $errorCode)"))
+                close(WledException(uiText(R.string.error_discovery_start, errorCode)))
             }
 
             override fun onStopDiscoveryFailed(serviceType: String, errorCode: Int) = Unit

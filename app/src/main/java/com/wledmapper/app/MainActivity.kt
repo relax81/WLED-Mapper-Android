@@ -30,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wledmapper.app.ui.AppTab
@@ -79,7 +80,7 @@ private fun MainScreen(viewModel: MainViewModel) {
         if (!cameraGranted) permissionLauncher.launch(Manifest.permission.CAMERA)
     }
     LaunchedEffect(Unit) {
-        viewModel.messages.collect { snackbarHostState.showSnackbar(it) }
+        viewModel.messages.collect { snackbarHostState.showSnackbar(it.resolve(context)) }
     }
 
     Scaffold(
@@ -91,19 +92,19 @@ private fun MainScreen(viewModel: MainViewModel) {
                     selected = tab == AppTab.SETUP,
                     onClick = { viewModel.selectTab(AppTab.SETUP) },
                     icon = { Icon(Icons.Filled.Settings, null) },
-                    label = { Text("Setup") },
+                    label = { Text(stringResource(R.string.tab_setup)) },
                 )
                 NavigationBarItem(
                     selected = tab == AppTab.SCAN,
                     onClick = { viewModel.selectTab(AppTab.SCAN) },
                     icon = { Icon(Icons.Filled.CameraAlt, null) },
-                    label = { Text("Scan") },
+                    label = { Text(stringResource(R.string.tab_scan)) },
                 )
                 NavigationBarItem(
                     selected = tab == AppTab.GRID,
                     onClick = { viewModel.selectTab(AppTab.GRID) },
                     icon = { Icon(Icons.Filled.GridOn, null) },
-                    label = { Text("Grid & Export") },
+                    label = { Text(stringResource(R.string.tab_grid)) },
                 )
             }
         },
