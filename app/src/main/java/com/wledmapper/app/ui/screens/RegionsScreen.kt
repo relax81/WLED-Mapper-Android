@@ -66,6 +66,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -140,6 +141,9 @@ private fun ProjectList(
     var deleting by remember { mutableStateOf<ProjectSummary?>(null) }
     val projectName = stringResource(R.string.regions_default_project, projects.size + 1)
     val regionName = stringResource(R.string.regions_default_region, 1)
+    // Not the default locale: the language of the app may differ from the system.
+    val locale = LocalConfiguration.current.locales[0]
+    val dateFormat = remember(locale) { DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, locale) }
     val canCreate = scan.detectedCount > 0 && !scan.active
 
     Column(
@@ -173,7 +177,7 @@ private fun ProjectList(
                     Column(Modifier.weight(1f)) {
                         Text(item.name, style = MaterialTheme.typography.titleMedium)
                         Text(
-                            DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(item.modifiedAt)),
+                            dateFormat.format(Date(item.modifiedAt)),
                             style = MaterialTheme.typography.bodySmall,
                         )
                     }

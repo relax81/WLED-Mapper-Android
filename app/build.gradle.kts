@@ -37,6 +37,11 @@ android {
     buildFeatures {
         compose = true
     }
+
+    bundle {
+        // The language can be changed in the app, so all languages must be installed.
+        language { enableSplit = false }
+    }
 }
 
 kotlin {

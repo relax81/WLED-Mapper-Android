@@ -13,7 +13,7 @@ Kotlin · Jetpack Compose · Material 3 · CameraX · OkHttp · kotlinx.serializ
 - For building: Android Studio, or the Android SDK 35 with JDK 17 or newer
 
 The user interface is available in English and German and follows the system language (English for all other
-languages). The labels below are quoted from the English version.
+languages). You can also choose the language yourself with the language button at the top of the Setup tab. The labels below are quoted from the English version.
 The app talks to the controller over plain HTTP on the local network. Camera frames are analyzed on the
 device. The only image stored is one photo per scan, used as background for the regions. It stays in the app's
 private storage on the device.
