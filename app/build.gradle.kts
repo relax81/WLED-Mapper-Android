@@ -15,8 +15,8 @@ android {
         applicationId = "com.wledmapper.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 5
-        versionName = "0.3.1"
+        versionCode = 6
+        versionName = "0.4.0"
     }
 
     // The release key is never part of the repository. It is passed in through environment variables.
