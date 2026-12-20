@@ -1,6 +1,7 @@
 package com.wledmapper.app
 
 import android.Manifest
+import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -33,6 +34,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.wledmapper.app.text.AppLanguage
 import com.wledmapper.app.ui.AppTab
 import com.wledmapper.app.ui.MainViewModel
 import com.wledmapper.app.ui.screens.GridScreen
@@ -43,6 +45,11 @@ import com.wledmapper.app.ui.theme.WledMapperTheme
 class MainActivity : ComponentActivity() {
 
     private val viewModel: MainViewModel by viewModels()
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(newBase)
+        AppLanguage.load(newBase).overrideConfiguration()?.let(::applyOverrideConfiguration)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

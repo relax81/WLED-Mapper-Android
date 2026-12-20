@@ -1,5 +1,6 @@
 package com.wledmapper.app.ui.screens
 
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -26,17 +27,22 @@ import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Router
+import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -64,6 +70,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wledmapper.app.R
+import com.wledmapper.app.text.AppLanguage
 import com.wledmapper.app.text.asString
 import com.wledmapper.app.ui.AppTab
 import com.wledmapper.app.ui.MainViewModel
@@ -105,21 +112,27 @@ fun SetupScreen(
     }
 
     Column(modifier = modifier.fillMaxSize()) {
-        SingleChoiceSegmentedButtonRow(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp),
+        Row(
+            modifier = Modifier.padding(start = 16.dp, end = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            SegmentedButton(
-                selected = page == PAGE_CONNECTION,
-                onClick = { page = PAGE_CONNECTION },
-                shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
-            ) { Text(stringResource(if (setup.connected) R.string.setup_page_connection_done else R.string.setup_page_connection)) }
-            SegmentedButton(
-                selected = page == PAGE_CAMERA,
-                onClick = { page = PAGE_CAMERA },
-                shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
-            ) { Text(stringResource(R.string.setup_page_camera)) }
+            SingleChoiceSegmentedButtonRow(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(vertical = 8.dp),
+            ) {
+                SegmentedButton(
+                    selected = page == PAGE_CONNECTION,
+                    onClick = { page = PAGE_CONNECTION },
+                    shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
+                ) { Text(stringResource(if (setup.connected) R.string.setup_page_connection_done else R.string.setup_page_connection)) }
+                SegmentedButton(
+                    selected = page == PAGE_CAMERA,
+                    onClick = { page = PAGE_CAMERA },
+                    shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
+                ) { Text(stringResource(R.string.setup_page_camera)) }
+            }
+            LanguageMenu()
         }
 
         when (page) {
@@ -237,6 +250,45 @@ private fun ConnectionPage(viewModel: MainViewModel, onNext: () -> Unit) {
             modifier = Modifier.fillMaxWidth(),
         ) {
             Text(stringResource(R.string.setup_all_off))
+        }
+    }
+}
+
+/** Button with the languages of the app, each listed under its own name. */
+@Composable
+private fun LanguageMenu() {
+    val activity = LocalActivity.current ?: return
+    val current = remember(activity) { AppLanguage.load(activity) }
+    var open by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { open = true }) {
+            Icon(Icons.Filled.Translate, stringResource(R.string.setup_language))
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            AppLanguage.entries.forEach { language ->
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            stringResource(
+                                when (language) {
+                                    AppLanguage.SYSTEM -> R.string.language_system
+                                    AppLanguage.GERMAN -> R.string.language_german
+                                    AppLanguage.ENGLISH -> R.string.language_english
+                                }
+                            )
+                        )
+                    },
+                    leadingIcon = { RadioButton(selected = language == current, onClick = null) },
+                    onClick = {
+                        open = false
+                        if (language != current) {
+                            language.save(activity)
+                            // The ViewModels survive this, so connection and scan are kept.
+                            activity.recreate()
+                        }
+                    },
+                )
+            }
         }
     }
 }

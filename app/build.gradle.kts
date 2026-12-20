@@ -15,8 +15,8 @@ android {
         applicationId = "com.wledmapper.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "0.2.1"
     }
 
     buildTypes {
@@ -36,6 +36,11 @@ android {
 
     buildFeatures {
         compose = true
+    }
+
+    bundle {
+        // The language can be changed in the app, so all languages must be installed.
+        language { enableSplit = false }
     }
 }
 
