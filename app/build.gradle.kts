@@ -19,8 +19,23 @@ android {
         versionName = "0.3.1"
     }
 
+    // The release key is never part of the repository. It is passed in through environment variables.
+    val keystorePath = System.getenv("WLED_KEYSTORE_FILE")
+    if (keystorePath != null) {
+        signingConfigs {
+            create("release") {
+                storeFile = file(keystorePath)
+                storePassword = System.getenv("WLED_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("WLED_KEY_ALIAS") ?: "wled-mapper"
+                // A PKCS12 keystore uses the same password for the store and the key.
+                keyPassword = System.getenv("WLED_KEYSTORE_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
+            signingConfig = signingConfigs.findByName("release")
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),

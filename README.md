@@ -44,6 +44,11 @@ To install one, open it on your phone and allow installation from unknown source
 
 Unit tests for the mapping algorithm: `./gradlew testDebugUnitTest`.
 
+Releases: pushing a tag `v<versionName>` runs the [release workflow](.github/workflows/release.yml), which builds a
+signed APK and attaches it to a GitHub release. It needs the repository secrets `KEYSTORE_BASE64` (the PKCS12
+keystore, Base64 encoded) and `KEYSTORE_PASSWORD`; the key alias is `wled-mapper`. Without the environment variable
+`WLED_KEYSTORE_FILE`, `./gradlew assembleRelease` produces an unsigned APK.
+
 ## Using the app
 
 1. **Setup → Connection**: Pick your WLED controller from the mDNS list or enter its IP
